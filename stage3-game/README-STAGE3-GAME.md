@@ -269,6 +269,22 @@ The test checks:
 
 `node tests/s3g-steering-headless.js http://127.0.0.1:8877/ [screenshotDir]` runs the steering test (155 checks): picker and defaults, persistence, Classic through the command object, Cessna keys, assist levels, soft turn-back, options window, multi-touch sticks on phone and tablet sizes in landscape and portrait (no overlap with the touch bar), left-handed swap, and a mocked `navigator.getGamepads`.
 
+## 📷 Readers: camera, QR codes, barcodes and ingredient text (`js/s3g-readers.js`, `js/s3g-ingredients.js`)
+Point the phone at a product in the shop and its molecules appear in the game. The **📷** button (top right) opens a small camera window (⤢ makes the picture bigger, 🔄 switches front/back camera).
+- **Codes (automatic):** QR codes and barcodes are scanned continuously while the camera is on. A product barcode (EAN / UPC, check digit verified) is looked up in **Open Food Facts** and its ingredient list is read. A QR code with a web address shows a 🔗 chip and is **never opened by itself**. A QR code holding text is read as an ingredient list or, otherwise, as a molecule (SMILES, CAS, InChI, name, formula).
+- **Text:** **📝 Read text** takes one picture of the label and reads the letters with Tesseract.js (language choice next to it). What it read is shown in an editable box, so a misread letter can be fixed and parsed again.
+- **No camera?** 🖼 loads a photo from the gallery (codes first, then text), or type or paste ingredients into the box.
+- **Chips:** each ingredient is looked up through the one molecule input (`MolInput`). 🧊 = real 3D conformer, ▱ = flat 2D layout, ❌ = not in PubChem, ⚪ = cannot be one molecule (flavourings, oils, starch, caramel …). Tap a chip for the data window, **➕** to drop that molecule in front of the ship, **⬇ Spawn all** for the whole list in a row. Press START first.
+- **E-numbers and everyday words:** `Ingredients.E` maps about 100 E-numbers to molecule names (mixtures such as E150d are marked as skipped); `Ingredients.FOOD` maps words such as sugar → sucrose, salt → sodium chloride, vitamin C → ascorbic acid. Labels in English, Polish, German, French, Spanish and Italian are understood for the "Ingredients:" marker and the cut-off words (may contain, nutrition …).
+- **Privacy:** camera pictures never leave the device. A barcode number goes to Open Food Facts (answers are saved 30 days in `localStorage` key `cv.s3g.readers.v1`), ingredient names go to PubChem.
+- **Libraries load only when needed:** the browser's built-in `BarcodeDetector` is used where it exists (Chrome on Android); otherwise ZXing (`@zxing/library` 0.21.3) loads on the first scan, and Tesseract.js (5.1.1) on the first "Read text". Each has two CDN addresses (jsDelivr, then unpkg).
+- From code: `CHEMVENTUR.Stage3Game.Readers.open()`, `.feedText('water, sugar, E330')`, `.feedCode('5000112637922')`, `.debugState()`; `CHEMVENTUR.Stage3Game.Ingredients.parse(text)`.
+
+**Tests**
+- `node tests/s3g-ingredients-node.js` runs 20 checks on the ingredient parser (no browser).
+- `node tests/s3g-readers-headless.js [screenshotDir]` runs 45 checks on the window with Playwright and Chrome: Chrome's fake camera, mocked Open Food Facts, mocked PubChem and a stubbed text reader (two-CDN fallback included).
+- **Not covered:** the real ZXing and Tesseract.js libraries, the real PubChem and Open Food Facts services (not reachable from the build machine), a real camera and a real phone. Try a few real products and report which ones fail.
+
 ## Keyboard layer and stage selector (`js/s3g-keys.js`, `js/s3g-stages.js`)
 - **One bindings table** for every action (flying, firing, guns, toggles). Keys are matched by `event.code`, the physical place of the key, so every layout works (Polish, German, French, Russian, Greek, Dvorak and so on). Defaults are exactly the old key map.
 - **Layout-aware names:** `navigator.keyboard.getLayoutMap()` where it exists (Chromium) shows the character printed on your own key; elsewhere the name is learned from your key presses; otherwise it is derived from the code. Help, gun hints and buttons all use these names.

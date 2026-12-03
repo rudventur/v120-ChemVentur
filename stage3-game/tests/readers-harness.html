@@ -1,0 +1,34 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>readers harness (test only)</title>
+<link rel="stylesheet" href="../css/stage3-game.css">
+<style>html,body{margin:0;height:100%;background:#000a03}</style></head><body>
+<div class="s3g-hud" id="hudroot" style="position:fixed;inset:0"><div class="s3g-actions" id="actions"><button class="s3g-btn" id="helpbtn">❔ Help</button></div></div>
+<script>
+/* Stubs: a fake game, a fake World that records spawns, and a fake MolInput with a few known molecules. No three.js, no network. */
+window.CHEMVENTUR = { Stage3Game: {} };
+const G = CHEMVENTUR.Stage3Game;
+const KNOWN = { 'water': ['H2O', 3, true], 'sucrose': ['C12H22O11', 45, true], 'phosphoric acid': ['H3PO4', 8, true], 'caffeine': ['C8H10N4O2', 24, true], 'sodium benzoate': ['C7H5NaO2', 15, false],
+  'calcium carbonate': ['CaCO3', 5, false], 'aspirin': ['C9H8O4', 21, true], 'citric acid': ['C6H8O7', 21, true], 'sodium chloride': ['NaCl', 2, false], 'iron': ['Fe', 1, false] };
+G.MolInput = {
+  calls: [],
+  async resolve(q, o) {
+    this.calls.push(q);
+    const key = String(q).toLowerCase(); let hit = KNOWN[key];
+    if (key === 'cc(=o)oc1ccccc1c(=o)o') hit = KNOWN.aspirin;
+    if (!hit) throw new Error('not found: ' + q);
+    const atoms = []; for (let i = 0; i < hit[1]; i++) atoms.push({ symbol: 'C', x: i * 1.4, y: 0, z: hit[2] ? Math.sin(i) : 0 });
+    return { name: key, formula: hit[0], atoms, bonds: [], coords3D: hit[2], smiles: q };
+  },
+  toSpawn(rec) { return rec && rec.atoms.length ? { atoms: rec.atoms, bonds: [] } : null; }
+};
+G.World = { spawned: [], full: false, spawnMolecule(shape, at) { if (this.full) return null; this.spawned.push({ n: shape.atoms.length, at }); return { atoms: shape.atoms.map(a => ({})), bonds: [] }; } };
+const hud = { root: document.getElementById('hudroot'), actions: document.getElementById('actions'), actionBtns: { help: document.getElementById('helpbtn') } };
+G.game = { hud, started: false, looked: [], opened: 0, _nose() { return { x: 0, y: 0, z: 0 }; }, _forward() { return { x: 0, y: 0, z: -1 }; },
+  lookupMolecule(t) { this.looked.push(t); }, openLookup() { this.opened++; } };
+window.__opened = [];
+window.open = (u) => { window.__opened.push(u); return null; };
+</script>
+<script src="../js/s3g-ingredients.js"></script>
+<script src="../js/s3g-readers.js"></script>
+<script>G.Readers.attach(G.game);</script>
+</body></html>
