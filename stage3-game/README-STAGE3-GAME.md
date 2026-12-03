@@ -176,6 +176,22 @@ One input for every molecule in Stage 3. The 🔎 button (top right row) opens t
 - **Data window**: Name (hover for synonyms), Formula, Charge, Read as / You built, SMILES 📋, InChI 📋, InChIKey 📋, weight, XLogP, TPSA, PubChem link 📋, Source (RDKit, PubChem, 3D conformer, cache, offline), the RDKit 2D drawing, match buttons, and **⬇️ Drop into the arena** for looked-up molecules.
 - **Record** (`CHEMVENTUR.MolInput.resolve(text)`): `smiles`, `flatSmiles`, `inchi`, `inchikey`, `cid`, `name`, `iupac`, `synonyms`, `formula`, `mass`, `exactMass`, `charge`, `xlogp`, `tpsa`, `atoms` and `bonds` (with hydrogens), `coords3D`, `molblock`, `molblock2D`, `svg`, `choices`, `alt`, `sources`, `notes`. Game builds: `MolInput.fromBuild(molblock)` and `MolInput.toSmiles(molblock)`.
 
+## Camera ingredient reader (`js/s3g-camera.js`)
+The 📷 button (top right row) opens a small camera thumbnail. Point it at a product label, press **📖 READ**, and each ingredient becomes a chip. Tap a chip to drop that molecule into the arena, or press **⬇️ Drop all** (they spread in a ring in front of the ship).
+- **Reading the text:** the browser's own `TextDetector` when it has one (Chrome on Android), otherwise Tesseract.js, downloaded the first time from jsDelivr. The picture stays on the phone.
+- **No camera, or the label is hard to read:** type or paste the ingredients into the box and press ⏎ Use text.
+- **What counts as an ingredient:** text after "Ingredients:" up to the allergy or nutrition block, split at commas and brackets, percentages and weights removed, headings like "contains" skipped, junk skipped, at most 24. E-numbers become names (E330 is citric acid, E211 sodium benzoate, about 50 common ones). "Sugar (Beet Sugar)" gives both.
+- **Lookup:** each name goes through `MolInput.resolve('name:…')`, so it gets the real 3D shape from PubChem when there is one, or the flat RDKit layout. Mixtures such as "flavourings" have no single molecule and show ✖.
+- **Privacy:** the camera starts only when you press 📷, and every track is stopped on ✕.
+- Code: `CHEMVENTUR.Stage3Game.Camera` (`.parseIngredients(text)`, `.useText(text)`, `.readNow()`, `.dropAll()`, `.items`).
+
+## Long-press = right-click (`js/s3g-ctxmenu.js`)
+Hold any HUD button for half a second (or right-click it, or Shift+F10) and a card opens next to it. The tap that ends the hold does not press the button.
+- **Gun buttons:** the gun's settings as − / + steppers (speed, range, cooldown, energy, pellets, spread, radius, strength, time scale), the **pellets / power** buttons for guns 1, 2, 3 and MIX (what the right-click and the wheel did), and ↺ Reset. Choices are remembered in `cv.s3g.gunopts.v1`.
+- **Every other button:** its full tooltip text, because a phone has no hover.
+- Code: `CHEMVENTUR.Stage3Game.Ctx` (`.open(button)`, `.optionsFor(id)`, `.set(id, key, value)`, `.reset(id)`).
+- Test: `NODE_PATH=/opt/npm-tools/node_modules node stage3-game/tests/s3g-camera-ctx-headless.js` (fake camera, no network).
+
 ## Files
 ```
 index.html                 page + boot snippet
@@ -191,6 +207,8 @@ js/s3g-pne.js              guns 1–3 and 5: shotgun1proton, SHOTGUN2neutron, El
 js/s3g-grid.js             Grid panel: charge markers, gravity, temperature layers, pressure plates
 js/s3g-steering.js         steering modes (Classic, Cessna, Gamepad), options window, touch sticks, instruments
 js/s3g-discovery.js        FIRST DISCOVERY banners (discovered set, queue, localStorage, K toggle)
+js/s3g-camera.js           camera ingredient reader: label -> molecules
+js/s3g-ctxmenu.js          long-press / right-click options on every button
 js/s3g-bots.js             10 bots in 3D (v118 Collector/Scientist/Chaos/Helper/Reporter/Peace/Homeless/Lover + Scraper, Produce)
 tests/s3g-headless.js      headless Chrome test (puppeteer-core)
 tests/s3g-bots-headless.js headless Chrome test for the bots
