@@ -284,6 +284,14 @@ Point the phone at a product in the shop and its molecules appear in the game. T
 - `node tests/s3g-ingredients-node.js` runs 20 checks on the ingredient parser (no browser).
 - `node tests/s3g-readers-headless.js [screenshotDir]` runs 45 checks on the window with Playwright and Chrome: Chrome's fake camera, mocked Open Food Facts, mocked PubChem and a stubbed text reader (two-CDN fallback included).
 - **Not covered:** the real ZXing and Tesseract.js libraries, the real PubChem and Open Food Facts services (not reachable from the build machine), a real camera and a real phone. Try a few real products and report which ones fail.
+## ⚙️ Gun options and player level (`js/s3g-gunopts.js`)
+**Right-click** (or **long-press** on a phone) on any gun button opens that gun's options window; the **⚙️** button in the top bar opens it for the gun in your hands. The window opens above the gun bar and never covers a gun button. Contents:
+- **Player level** (one choice for all guns): 🙂 Easy = guns fire 1.5× as often and rack-gun shots live 30% longer; 🧪 Normal = the game as designed; 😈 Hard = fire 30% slower, shots live 20% shorter and fly 15% faster. **Stage 3 has no health or energy yet, so for now the level only changes how generous the guns are.** The numbers are in `LEVELS` at the top of the file.
+- **Fire rate** (every gun): ×0.25 to ×4, multiplied with the level. The game's single fire cooldown counts down at `GunOpts.rate(gun)` times real time (one line in `s3g-game.js`).
+- **Per gun:** guns 1, 2 and ✳: pellets per shot and power (the game's own settings, still saved in `cv.s3g.pne.v1`); electrogun: amps and volts; c2c: 13 / 8 mode; atom gun: element list; shotgun: pellets, spread, shot speed; anti: shot speed and range; gravity: speed, range and push / pull; time: speed, range and bubble slow factor; rain: on / off.
+- **Reset this gun** and **Reset all**. Saved in `localStorage` key `cv.s3g.gunopts.v1`.
+- The right-click on the *game canvas* still steers (right-drag) and the pellet cycling button and the wheel still work as before.
+- Test: `node tests/s3g-gunopts-headless.js [screenshotDir]` (65 checks on a stub game: all 13 guns, levels, sliders, saving, long-press, window never covering buttons, small phone screen). The live game loop (three.js) can not be run on the build machine, so try it once by hand.
 
 ## Keyboard layer and stage selector (`js/s3g-keys.js`, `js/s3g-stages.js`)
 - **One bindings table** for every action (flying, firing, guns, toggles). Keys are matched by `event.code`, the physical place of the key, so every layout works (Polish, German, French, Russian, Greek, Dvorak and so on). Defaults are exactly the old key map.
