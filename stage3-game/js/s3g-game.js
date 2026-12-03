@@ -110,6 +110,7 @@
       if (G.Steering) G.Steering.attach(this);   // steering modes: Classic (default), Cessna, Gamepad; options window (O)
       if (G.Net) G.Net.attach(this);             // multiplayer preview (off by default) and the capital R glue: js/s3g-net.js
       if (G.Stages) G.Stages.attach(this);       // opening screen: stage selector
+      if (G.Readers) G.Readers.attach(this);     // 📷 readers: QR / barcode / ingredient text from the camera -> molecules (js/s3g-readers.js)
       if (G.Keys) { G.Keys.attach(this); G.Keys.on('change', () => this._relabel()); this._relabel(); }   // keyboard layer: bindings, labels, keyboard options window
       this._bindInput();
       this._spawnStartAtoms();
