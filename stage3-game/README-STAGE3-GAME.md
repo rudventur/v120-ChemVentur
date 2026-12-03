@@ -269,6 +269,15 @@ The test checks:
 
 `node tests/s3g-steering-headless.js http://127.0.0.1:8877/ [screenshotDir]` runs the steering test (155 checks): picker and defaults, persistence, Classic through the command object, Cessna keys, assist levels, soft turn-back, options window, multi-touch sticks on phone and tablet sizes in landscape and portrait (no overlap with the touch bar), left-handed swap, and a mocked `navigator.getGamepads`.
 
+## ⚙️ Gun options and player level (`js/s3g-gunopts.js`)
+**Right-click** (or **long-press** on a phone) on any gun button opens that gun's options window; the **⚙️** button in the top bar opens it for the gun in your hands. The window opens above the gun bar and never covers a gun button. Contents:
+- **Player level** (one choice for all guns): 🙂 Easy = guns fire 1.5× as often and rack-gun shots live 30% longer; 🧪 Normal = the game as designed; 😈 Hard = fire 30% slower, shots live 20% shorter and fly 15% faster. **Stage 3 has no health or energy yet, so for now the level only changes how generous the guns are.** The numbers are in `LEVELS` at the top of the file.
+- **Fire rate** (every gun): ×0.25 to ×4, multiplied with the level. The game's single fire cooldown counts down at `GunOpts.rate(gun)` times real time (one line in `s3g-game.js`).
+- **Per gun:** guns 1, 2 and ✳: pellets per shot and power (the game's own settings, still saved in `cv.s3g.pne.v1`); electrogun: amps and volts; c2c: 13 / 8 mode; atom gun: element list; shotgun: pellets, spread, shot speed; anti: shot speed and range; gravity: speed, range and push / pull; time: speed, range and bubble slow factor; rain: on / off.
+- **Reset this gun** and **Reset all**. Saved in `localStorage` key `cv.s3g.gunopts.v1`.
+- The right-click on the *game canvas* still steers (right-drag) and the pellet cycling button and the wheel still work as before.
+- Test: `node tests/s3g-gunopts-headless.js [screenshotDir]` (65 checks on a stub game: all 13 guns, levels, sliders, saving, long-press, window never covering buttons, small phone screen). The live game loop (three.js) can not be run on the build machine, so try it once by hand.
+
 ## Keyboard layer and stage selector (`js/s3g-keys.js`, `js/s3g-stages.js`)
 - **One bindings table** for every action (flying, firing, guns, toggles). Keys are matched by `event.code`, the physical place of the key, so every layout works (Polish, German, French, Russian, Greek, Dvorak and so on). Defaults are exactly the old key map.
 - **Layout-aware names:** `navigator.keyboard.getLayoutMap()` where it exists (Chromium) shows the character printed on your own key; elsewhere the name is learned from your key presses; otherwise it is derived from the code. Help, gun hints and buttons all use these names.
