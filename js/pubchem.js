@@ -340,7 +340,7 @@
     if (panel) panel.classList.remove('visible');
   };
   
-  CHEMVENTUR.UI.searchPubChem = function() {
+  CHEMVENTUR.UI.searchPubChem = function(noLive) {
     const query = document.getElementById('pubchem-search').value;
     const resultsDiv = document.getElementById('pubchem-results');
     
@@ -352,7 +352,16 @@
     const results = CHEMVENTUR.PubChem.searchByName(query);
     
     if (!results) {
-      resultsDiv.innerHTML = '<div style="color:#ff6666">No compounds found for "' + query + '"</div>';
+      // not in the local list: ask PubChem live once the typing pauses (the 🌐 button / Enter does it at once)
+      clearTimeout(this._liveTimer);
+      if (!noLive && query.trim().length >= 3 && CHEMVENTUR.PubChemAPI && this.searchPubChemLive) {
+        const safe = document.createElement('div'); safe.textContent = query;
+        resultsDiv.innerHTML = '<div style="color:#00ffff">🔍 Not in the local list. Asking PubChem for "' + safe.innerHTML + '"...</div>';
+        this._liveTimer = setTimeout(() => this.searchPubChemLive(), 700);
+        return;
+      }
+      const safe = document.createElement('div'); safe.textContent = query;
+      resultsDiv.innerHTML = '<div style="color:#ff6666">No compounds found for "' + safe.innerHTML + '"</div>';
       return;
     }
     
