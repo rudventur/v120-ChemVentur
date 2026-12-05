@@ -32,6 +32,22 @@
     scale: { label: 'Time scale', step: 0.05, min: 0.05, max: 1, dp: 2 },
     interval: { label: 'Seconds between drops', step: 0.05, min: 0.1, max: 3, dp: 2 }
   };
+    // what each gun does, in plain words (shown at the top of its right-click card)
+  const GUN_HELP = {
+    proton: 'RED p\u207a SHOTGUN (key 1)\nFires protons (positive charge, the nucleus of hydrogen). Hit an atom and it gains a proton, so it becomes the next element.\nPellets = how many protons per shot. Power = how far they fly.',
+    neutron: 'WHITE n SHOTGUN (key 2)\nFires neutrons (no charge). They add mass without changing the element: they make isotopes and can make atoms unstable.\nPellets = neutrons per shot. Power = range.',
+    electron: '\u26a1 ELECTROGUN (key 3)\nFires bolts of electrons. Amps = how many bolts, volts = how hard they hit. Watts = volts \u00d7 amps. An atom that gains or loses electrons becomes an ion.',
+    c2c: '\ud83c\udfb5 c2c TONE GUN (key 4)\nA musical gun: every note does something. C4 bonds, C5 raises a bond order, sharps break a bond, the other white notes push gently. Use the 13 / 8 button to switch chromatic or major.',
+    chaos: '\ud83c\udfb2 CHAOS SHOTGUN (key 5)\nFires random parts from stages 0 to 3: strings, anti-strings, particles, atoms, molecules, gravity orbs, single notes. Rare ones open a black hole or a quantum tunnel.',
+    shotgun5: '\u2733\ufe0f MIX SHOTGUN (key `)\nRandom strings, protons, neutrons, charges, light and sound rings. Same pellets and power as guns 1 and 2.',
+    atom: '\u269b\ufe0f ATOM GUN (key 6)\nFires whole atoms of the chosen element (Z / X or the wheel picks it). Shoot atoms at each other to bond them into molecules.',
+    shotgun: '\ud83d\udca5 SHOTGUN (key 7)\nA spread of atoms from the chosen list (H, C, N, O). Good for building quickly.',
+    rain: '\ud83c\udf27\ufe0f RAIN (key M)\nSwitches the molecule rain on and off: small molecules fall into the arena.',
+    anti: '\ud83c\udf00 ANTI GUN (key 8)\nFires antimatter. When it touches matter both vanish in a flash of energy.',
+    grav: '\ud83c\udf0d GRAVITY GUN (key 9)\nLaunches a gravity orb that pulls atoms in (or pushes them away with Repel). Radius = how far it reaches, strength = how hard.',
+    time: '\u23f3 TIME GUN (key 0)\nLaunches a bubble where time runs slower. Time scale = how slow (0.25 = a quarter speed).',
+    net: '\ud83d\udd78\ufe0f SCRAP NET (key N)\nA big net that flies at half the speed of light, catches loose atoms and anchors as a gluon web.'
+  };
   const NO_TUNE_NOTE = { c2c: 'The c2c gun is played with notes: use the 13 / 8 mode button.', chaos: 'CHAOS picks its parts at random: nothing to tune.', net: 'The net has its own options in the help panel (H).', rain: 'Rain is switched on and off: the M key.' };
 
   const el = (tag, props, kids) => {
@@ -45,7 +61,7 @@
   const round = (v, dp) => { const m = Math.pow(10, dp || 0); return Math.round(v * m) / m; };
 
   const Ctx = {
-    game: null, card: null, current: null, defaults: {}, swallowClick: false, MAX: META,
+    game: null, card: null, current: null, defaults: {}, swallowClick: false, MAX: META, GUN_HELP,
 
     tune() { return (G.GunRack && G.GunRack.TUNE) || null; },
 
@@ -136,7 +152,8 @@
       const name = title.split(' \u2014 ')[0] || (btn.textContent || 'Button').trim();
       const head = el('div', { class: 's3g-ctx-head' }, [el('b', { text: id ? (btn.textContent || '').trim() + ' ' + name : (btn.textContent || '').trim() || name }), closeBtn]);
       this.card.appendChild(head);
-      this.card.appendChild(el('p', { class: 's3g-ctx-info', text: title }));
+      if (id && GUN_HELP[id]) this.card.appendChild(el('p', { class: 's3g-ctx-explain', text: GUN_HELP[id] }));
+      else this.card.appendChild(el('p', { class: 's3g-ctx-info', text: title }));
       if (id) this._gunOptions(id);
       this.card.hidden = false;
       this._place(btn);

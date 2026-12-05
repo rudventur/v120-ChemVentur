@@ -192,6 +192,17 @@ Hold any HUD button for half a second (or right-click it, or Shift+F10) and a ca
 - Code: `CHEMVENTUR.Stage3Game.Ctx` (`.open(button)`, `.optionsFor(id)`, `.set(id, key, value)`, `.reset(id)`).
 - Test: `NODE_PATH=/opt/npm-tools/node_modules node stage3-game/tests/s3g-camera-ctx-headless.js` (fake camera, no network).
 
+## Spectrum and similar molecules (`js/s3g-extras.js`)
+Both sit in the molecule data window (🔎 or "What did I build?"), and the camera's ⓘ button opens that window for an ingredient.
+- **📊 Spectrum:** a mass spectrum calculated from the formula and the natural isotope abundances (bars at m/z, tallest = 100%), plus the exact and average mass. It is **computed, not measured**. Measured spectra (mass, NMR, IR) are one tap away: "Measured spectra on PubChem ↗". Salts, brackets and rare elements are not calculated.
+- **🔗 Similar molecules:** PubChem's 2D similarity search (90% or more alike), up to 8 results. Tap one to open it in the same window.
+
+## Shared molecules (multiplayer, `js/s3g-net.js`)
+Every molecule a player drops (PubChem, lookup box, camera) appears in everyone's game in the room, at the same place. Rain and shots are not shared yet. Same gate as the ghost ships: "Show me to others" on, in a room, "Show me in the room list" on. At most 150 atoms per molecule, one drop per player per 0.4 s. Incoming data is cleaned before it touches the arena. The database rules for `games/chemventur/spawns/<room>` are in `net/presence-ship.rules.addition.json` and **must be published by hand** like the ship rules; until then the option says the spawn rules are not published.
+
+## Stages 0 to 3
+The start screen cards open the older game straight in that stage (`game-v118.html?stage=0|1|2`). Stage 3 is this game. Stage 4 is shown as coming soon.
+
 ## Files
 ```
 index.html                 page + boot snippet
@@ -208,6 +219,7 @@ js/s3g-grid.js             Grid panel: charge markers, gravity, temperature laye
 js/s3g-steering.js         steering modes (Classic, Cessna, Gamepad), options window, touch sticks, instruments
 js/s3g-discovery.js        FIRST DISCOVERY banners (discovered set, queue, localStorage, K toggle)
 js/s3g-camera.js           camera ingredient reader: label -> molecules
+js/s3g-extras.js           spectrum + similar molecules in the data window
 js/s3g-ctxmenu.js          long-press / right-click options on every button
 js/s3g-bots.js             10 bots in 3D (v118 Collector/Scientist/Chaos/Helper/Reporter/Peace/Homeless/Lover + Scraper, Produce)
 tests/s3g-headless.js      headless Chrome test (puppeteer-core)

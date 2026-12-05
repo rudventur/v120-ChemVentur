@@ -372,3 +372,15 @@ body.s3g-idopen #s3g-hull-panel { display: none; }
 .s3g-cam-dropall { display: block; width: 100%; margin-top: 6px; min-height: 34px; }
 .s3g-cam-dropall[hidden] { display: none; }
 @media (max-height: 500px) { .s3g-cam { bottom: 60px; width: min(230px, 40vw); } .s3g-cam-video { max-height: 20vh; } }
+
+/* data window extras (js/s3g-extras.js) */
+.s3g-extras { margin: 8px 0; border-top: 1px solid #0a5; padding-top: 6px; }
+.s3g-extras-title { font-weight: bold; color: var(--cy, #00e5ff); margin: 4px 0; font-size: 11px; }
+.s3g-spec { display: block; width: 100%; max-width: 300px; height: auto; border: 1px solid #0a5; border-radius: 6px; }
+.s3g-spec[hidden], .s3g-spec-link[hidden] { display: none; }
+.s3g-spec-link { display: inline-block; font-size: 11px; color: var(--cy, #00e5ff); margin: 2px 0 6px; }
+.s3g-sim-list { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.s3g-sim-btn { min-height: 32px; }
+.s3g-cam-info { min-width: 30px; padding: 4px 6px; }
+.s3g-cam-row { display: flex; gap: 3px; max-width: 100%; }
+.s3g-ctx-explain { margin: 0 0 8px; font-size: 11px; line-height: 1.45; color: #d8ffe0; white-space: pre-line; }

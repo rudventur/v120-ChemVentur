@@ -36,7 +36,7 @@
   const CV = window.CHEMVENTUR = window.CHEMVENTUR || {};
   const G = CV.Stage3Game = CV.Stage3Game || {};
   const STORE = 'cv.s3g.net.v1', CHANNEL = 'rudventur_channel', ROOM = 'chemventur', RATE = 0.2, PROFILE_EVERY = 1;
-  const SHIP_PATH = 'games/chemventur/rooms/';
+  const SHIP_PATH = 'games/chemventur/rooms/', SPAWN_PATH = 'games/chemventur/spawns/';
   const NOW_LIM = { mood: 24, doing: 60, energy: 12, game: 40, looking: 60 };
   const STATUSES = ['available', 'busy', 'away', 'playing'];
   const NOW_ORDER = ['mood', 'status', 'doing', 'energy', 'chat', 'game', 'looking'];
@@ -90,6 +90,23 @@
         const err = (e) => { this.note = 'ship list unavailable: ' + (e && e.code || e && e.message || e); };
         ref.on('child_added', got, err); ref.on('child_changed', got, err);
         ref.on('child_removed', (snap) => { if (snap.key !== uid && this.cb) this.cb(snap.key, null); }, err);
+        // molecules other players drop: only the ones that arrive after I joined (push keys are in time order)
+        if (this.spRef) this.spRef.off();
+        const from = a.database().ref().push().key;
+        const sref = this.spRef = a.database().ref(SPAWN_PATH + this.room).orderByKey().startAt(from);
+        sref.on('child_added', (snap) => { const v = snap.val(); if (v && v.u !== uid && this.spCb) this.spCb(snap.key, v); }, () => {});
+      },
+      onSpawn(cb) { this.spCb = cb; },
+      sendSpawn(room, rec) {
+        const a = this.app(), uid = this.uid();
+        if (!a || !uid || Date.now() < this._quietUntil) return false;
+        const ref = a.database().ref(SPAWN_PATH + room).push();
+        ref.set({ u: uid, t: window.firebase.database.ServerValue.TIMESTAMP, s: rec.s }).then(() => { this.note = ''; }, (e) => {
+          this.note = /permission/i.test(e && (e.code || e.message) || '') ? 'the spawn database rules are not published yet' : 'spawn not sent: ' + (e && e.message || e);
+          this._quietUntil = Date.now() + 5000;
+        });
+        setTimeout(() => { ref.remove().catch(() => {}); }, 90000);   // a spawn only needs to live long enough to be delivered
+        return true;
       },
       sendState(room, rec) {
         const a = this.app(), uid = this.uid();
@@ -110,6 +127,7 @@
       leave() {
         clearTimeout(this._retry);
         if (this.ref) { this.ref.off(); this.ref = null; }
+        if (this.spRef) { this.spRef.off(); this.spRef = null; }
         this.room = null;
         if (this.mine) { const m = this.mine; this.mine = null; return this._drop(m); }
         return Promise.resolve();
@@ -264,6 +282,7 @@
       if (this._transport && this.joined) this._leaveTransport();
       this._transport = t && typeof t.sendState === 'function' ? t : null;
       if (this._transport && typeof t.onState === 'function') t.onState((id, s) => this._gotState(id, s));
+      if (this._transport && typeof t.onSpawn === 'function') t.onSpawn((id, r) => this._gotSpawn(id, r));
       if (this._transport && this.joined && t.watch) t.watch(this.room);
     },
     _gotState(id, s) {
@@ -277,6 +296,70 @@
     },
     // positions are clamped to what the database rules allow, angles wrapped to -π..π
     _clean(s) { return { x: clamp(s.x, 200), y: clamp(s.y, 200), z: clamp(s.z, 200), yaw: angle(s.yaw), pitch: angle(s.pitch), roll: angle(s.roll), gun: str(s.gun).slice(0, 16) }; },
+
+    // ================= shared molecules =================
+    // Every molecule a player drops from PubChem, the lookup box or the camera (World.spawnMolecule, origin 'pubchem')
+    // is sent to the room, and everybody's game spawns it at the same place. Same gate as the ship: option on, in a room,
+    // "Show me in the room list" on. Compact JSON in one string, at most 150 atoms.
+    SPAWN_MAX_ATOMS: 150, SPAWN_MAX_CHARS: 6000, _spawnCbs: new Set(), _spawnSeen: new Map(),
+    onSpawn(cb) { this._spawnCbs.add(cb); return () => this._spawnCbs.delete(cb); },
+    _packSpawn(shape, at, vel) {
+      if (!shape || !shape.atoms || !shape.atoms.length || shape.atoms.length > this.SPAWN_MAX_ATOMS || !at) return null;
+      const r2 = (v) => Math.round((Number(v) || 0) * 100) / 100;
+      const o = { a: shape.atoms.map(a => [String(a.symbol), r2(a.x), r2(a.y), r2(a.z)]), b: (shape.bonds || []).map(b => [b.a | 0, b.b | 0, Math.max(1, Math.min(3, Math.round(b.order) || 1))]),
+        at: [r2(at.x), r2(at.y), r2(at.z)], v: vel ? [r2(vel.x), r2(vel.y), r2(vel.z)] : [0, 0, 0] };
+      const s = JSON.stringify(o);
+      return s.length <= this.SPAWN_MAX_CHARS ? { s } : null;
+    },
+    _unpackSpawn(rec) {
+      if (!rec || typeof rec.s !== 'string' || rec.s.length > this.SPAWN_MAX_CHARS) return null;
+      let o; try { o = JSON.parse(rec.s); } catch (e) { return null; }
+      if (!o || !Array.isArray(o.a) || !o.a.length || o.a.length > this.SPAWN_MAX_ATOMS || !Array.isArray(o.at) || o.at.length !== 3) return null;
+      const f = (v, lim) => { const n = Number(v); return isFinite(n) ? Math.max(-lim, Math.min(lim, n)) : 0; };
+      const atoms = [];
+      for (const a of o.a) {
+        if (!Array.isArray(a) || !/^[A-Z][a-z]{0,2}$/.test(String(a[0]))) return null;
+        atoms.push({ symbol: String(a[0]), x: f(a[1], 60), y: f(a[2], 60), z: f(a[3], 60) });
+      }
+      const bonds = [];
+      for (const b of (Array.isArray(o.b) ? o.b : [])) {
+        if (!Array.isArray(b) || !(b[0] >= 0 && b[0] < atoms.length && b[1] >= 0 && b[1] < atoms.length) || b[0] === b[1]) continue;
+        bonds.push({ a: b[0] | 0, b: b[1] | 0, order: Math.max(1, Math.min(3, b[2] | 0 || 1)) });
+      }
+      const v = Array.isArray(o.v) ? o.v : [0, 0, 0];
+      return { shape: { atoms, bonds }, at: { x: f(o.at[0], 200), y: f(o.at[1], 200), z: f(o.at[2], 200) }, vel: { x: f(v[0], 40), y: f(v[1], 40), z: f(v[2], 40) } };
+    },
+    shareSpawn(shape, at, vel) {
+      if (!this.enabled || !this.joined || !this.roomSharing() || !this._transport || typeof this._transport.sendSpawn !== 'function') return false;
+      const rec = this._packSpawn(shape, at, vel);
+      if (!rec) return false;
+      try { return this._transport.sendSpawn(this.room, rec) !== false; } catch (e) { return false; }
+    },
+    _gotSpawn(id, rec) {
+      if (!this.joined) return;
+      id = String(id).slice(0, 64);
+      const now = Date.now(), last = this._spawnSeen.get(id) || 0;
+      if (this._spawnSeen.has(id + ':k') && this._spawnSeen.get(id + ':k') === (rec && rec.s)) return;   // same record twice
+      if (now - last < 400) return;                                                                      // one player cannot flood the arena
+      const sp = this._unpackSpawn(rec);
+      if (!sp) return;
+      this._spawnSeen.set(id, now); this._spawnSeen.set(id + ':k', rec.s);
+      sp.from = id;
+      this._spawnCbs.forEach(cb => { try { cb(id, sp); } catch (e) { console.warn('net spawn', e); } });
+    },
+    _remoteSpawn(id, sp) {
+      const W = G.World, game = this.game;
+      if (!W) return null;
+      let mol = null;
+      try { mol = W.spawnMolecule(sp.shape, sp.at, 'remote', sp.vel, false); } catch (e) { mol = null; }
+      if (mol) {
+        mol.atoms.forEach(a => { a.flash = { color: '#ff66ff', t: 1 }; });
+        const formula = G.hillFormula ? G.hillFormula(sp.shape.atoms.map(a => a.symbol)) : mol.atoms.length + ' atoms';
+        if (game && game._status) game._status('🌐 Another player dropped ' + formula + ' (' + mol.atoms.length + ' atoms)', 'ok');
+        if (W.emit) W.emit('remoteSpawn', { from: id, atoms: mol.atoms.length });
+      }
+      return mol;
+    },
 
     sendState(ship) {
       if (!this.enabled || !this.joined || !ship || !this.roomSharing()) return false;
@@ -293,6 +376,17 @@
       if (!this._transport) this.useTransport(firebaseTransport());
       this.onPeers((list) => this._syncGhosts(list));
       this.onState((id, s) => this._shipState(id, s));
+      this.onSpawn((id, sp) => this._remoteSpawn(id, sp));
+      const W = G.World;
+      if (W && !W._netWrapped && typeof W.spawnMolecule === 'function') {   // share what the player drops (PubChem, lookup, camera); not rain, not what came from others
+        const orig = W.spawnMolecule.bind(W);
+        W.spawnMolecule = (parsed, center, origin, vel, byPlayer) => {
+          const m = orig(parsed, center, origin, vel, byPlayer);
+          if (m && origin === 'pubchem' && byPlayer) { try { this.shareSpawn(parsed, center, vel); } catch (e) { /* never break a drop */ } }
+          return m;
+        };
+        W._netWrapped = true;
+      }
       document.addEventListener('rv:channel', (e) => this._followChannel(e));
       // an approval in the useRbox builder, a share box, room sharing: update what my ship carries right away
       const soon = () => setTimeout(() => this.refreshProfile(), 0);

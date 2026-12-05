@@ -322,7 +322,13 @@
         b.textContent = mark[it.status] + ' ' + (it.title || it.name) + (it.formula ? ' · ' + it.formula : '') + (it.e ? ' (' + it.e + ')' : '') + (it.dropped ? ' ×' + it.dropped : '');
         b.disabled = it.status !== 'ok';
         b.addEventListener('click', () => this.drop(i, 0, 1));
-        d.list.appendChild(b);
+        const row = el('div', { class: 's3g-cam-row' }, [b]);
+        if (it.status === 'ok') {
+          const info = el('button', { type: 'button', class: 's3g-btn s3g-cam-info', title: 'Full data window: formula, 2D drawing, spectrum, similar molecules', 'aria-label': 'Full info for ' + (it.title || it.name), text: 'ⓘ' });
+          info.addEventListener('click', () => { if (this.game && this.game.lookupMolecule) this.game.lookupMolecule(it.rec && it.rec.cid ? 'CID ' + it.rec.cid : 'name:' + it.query, {}); });
+          row.appendChild(info);
+        }
+        d.list.appendChild(row);
       });
       d.dropAll.hidden = !this.items.some(x => x.status === 'ok');
     },
