@@ -108,6 +108,9 @@
       if (G.PNE) G.PNE.attach(this);
       if (G.Grid) G.Grid.attach(this);
       if (G.Steering) G.Steering.attach(this);   // steering modes: Classic (default), Cessna, Gamepad; options window (O)
+      if (G.Ctx) G.Ctx.attach(this);             // long-press / right-click options on every button: js/s3g-ctxmenu.js
+      if (G.Extras) G.Extras.attach(this);       // spectrum + similar molecules in the data window: js/s3g-extras.js
+      if (G.Camera) G.Camera.attach(this);       // camera ingredient reader: js/s3g-camera.js
       if (G.Net) G.Net.attach(this);             // multiplayer preview (off by default) and the capital R glue: js/s3g-net.js
       if (G.Stages) G.Stages.attach(this);       // opening screen: stage selector
       if (G.Readers) G.Readers.attach(this);     // 📷 readers: QR / barcode / ingredient text from the camera -> molecules (js/s3g-readers.js)

@@ -793,5 +793,20 @@
   <script src="js/stage3-viewer.js"></script>
   <script src="js/panel-toggle.js"></script>
   <script src="js/cv-panels.js"></script>
+  <!-- v120: ?stage=0|1|2 opens the game straight in that stage (the Stage 3 start screen links here) -->
+  <script>
+    (function () {
+      var m = /[?&]stage=([0-2])\b/.exec(location.search);
+      if (!m) return;
+      var want = parseInt(m[1], 10), tries = 0;
+      (function go() {
+        var g = window.CHEMVENTUR && CHEMVENTUR.Game;
+        if (g && g.ship && g.width && typeof g.changeStage === 'function') {
+          if (g.stage !== want) g.changeStage(want - g.stage);
+          try { if (CHEMVENTUR.UI && CHEMVENTUR.UI.updateStageButtons) CHEMVENTUR.UI.updateStageButtons(); } catch (e) {}
+        } else if (tries++ < 100) setTimeout(go, 100);
+      })();
+    })();
+  </script>
 </body>
 </html>

@@ -11,9 +11,9 @@
   const older = (() => { try { return new URL('../../game-v118.html', here).href; } catch (e) { return 'game-v118.html'; } })();
 
   const STAGES = [
-    { id: 0, icon: '🎻', name: 'Stage 0', sub: 'Strings', href: older, info: 'Opens the older game. Pick Stage 0 (Strings) in its STAGE SELECT box.' },
-    { id: 1, icon: '⚛️', name: 'Stage 1', sub: 'Atoms', href: older, info: 'Opens the older game. Pick Stage 1 (Atoms) in its STAGE SELECT box.' },
-    { id: 2, icon: '🧬', name: 'Stage 2', sub: 'Molecules', href: older, info: 'Opens the older game. Pick Stage 2 (Molecules) in its STAGE SELECT box.' },
+    { id: 0, icon: '🎻', name: 'Stage 0', sub: 'Strings', href: older + '?stage=0', info: 'Opens the older game straight in Stage 0 (Strings).' },
+    { id: 1, icon: '⚛️', name: 'Stage 1', sub: 'Atoms', href: older + '?stage=1', info: 'Opens the older game straight in Stage 1 (Atoms).' },
+    { id: 2, icon: '🧬', name: 'Stage 2', sub: 'Molecules', href: older + '?stage=2', info: 'Opens the older game straight in Stage 2 (Molecules).' },
     { id: 3, icon: '🚀', name: 'Stage 3', sub: 'Molecules in 3D', current: true, info: 'This game: fly, shoot and bond atoms in 3D.' },
     { id: 4, icon: '✈️', name: 'Stage 4', sub: 'Coming soon', soon: true, info: 'Coming soon.' }
   ];
@@ -42,7 +42,7 @@
         row.appendChild(node);
       });
       const box = el('div', { className: 's3g-stagepick' }, [el('b', { text: 'Choose a stage' }), row]);
-      box.title = 'Stages 0, 1 and 2 open the older game (choose the stage in its STAGE SELECT box). Stage 4 is on its way.';
+      box.title = 'Stages 0, 1 and 2 open the older game straight in that stage. Stage 4 is on its way.';
       const startBtn = so.querySelector('.s3g-start-btn');
       so.insertBefore(box, startBtn ? startBtn.nextSibling : so.firstChild.nextSibling);
       this.box = box;
