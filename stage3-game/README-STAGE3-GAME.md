@@ -299,6 +299,30 @@ The test checks:
 
 `node tests/s3g-steering-headless.js http://127.0.0.1:8877/ [screenshotDir]` runs the steering test (155 checks): picker and defaults, persistence, Classic through the command object, Cessna keys, assist levels, soft turn-back, options window, multi-touch sticks on phone and tablet sizes in landscape and portrait (no overlap with the touch bar), left-handed swap, and a mocked `navigator.getGamepads`.
 
+## 📷 Readers: camera, QR codes, barcodes and ingredient text (`js/s3g-readers.js`, `js/s3g-ingredients.js`)
+Point the phone at a product in the shop and its molecules appear in the game. The **📷** button (top right) opens a small camera window (⤢ makes the picture bigger, 🔄 switches front/back camera).
+- **Codes (automatic):** QR codes and barcodes are scanned continuously while the camera is on. A product barcode (EAN / UPC, check digit verified) is looked up in **Open Food Facts** and its ingredient list is read. A QR code with a web address shows a 🔗 chip and is **never opened by itself**. A QR code holding text is read as an ingredient list or, otherwise, as a molecule (SMILES, CAS, InChI, name, formula).
+- **Text:** **📝 Read text** takes one picture of the label and reads the letters with Tesseract.js (language choice next to it). What it read is shown in an editable box, so a misread letter can be fixed and parsed again.
+- **No camera?** 🖼 loads a photo from the gallery (codes first, then text), or type or paste ingredients into the box.
+- **Chips:** each ingredient is looked up through the one molecule input (`MolInput`). 🧊 = real 3D conformer, ▱ = flat 2D layout, ❌ = not in PubChem, ⚪ = cannot be one molecule (flavourings, oils, starch, caramel …). Tap a chip for the data window, **➕** to drop that molecule in front of the ship, **⬇ Spawn all** for the whole list in a row. Press START first.
+- **E-numbers and everyday words:** `Ingredients.E` maps about 100 E-numbers to molecule names (mixtures such as E150d are marked as skipped); `Ingredients.FOOD` maps words such as sugar → sucrose, salt → sodium chloride, vitamin C → ascorbic acid. Labels in English, Polish, German, French, Spanish and Italian are understood for the "Ingredients:" marker and the cut-off words (may contain, nutrition …).
+- **Privacy:** camera pictures never leave the device. A barcode number goes to Open Food Facts (answers are saved 30 days in `localStorage` key `cv.s3g.readers.v1`), ingredient names go to PubChem.
+- **Libraries load only when needed:** the browser's built-in `BarcodeDetector` is used where it exists (Chrome on Android); otherwise ZXing (`@zxing/library` 0.21.3) loads on the first scan, and Tesseract.js (5.1.1) on the first "Read text". Each has two CDN addresses (jsDelivr, then unpkg).
+- From code: `CHEMVENTUR.Stage3Game.Readers.open()`, `.feedText('water, sugar, E330')`, `.feedCode('5000112637922')`, `.debugState()`; `CHEMVENTUR.Stage3Game.Ingredients.parse(text)`.
+
+**Tests**
+- `node tests/s3g-ingredients-node.js` runs 20 checks on the ingredient parser (no browser).
+- `node tests/s3g-readers-headless.js [screenshotDir]` runs 45 checks on the window with Playwright and Chrome: Chrome's fake camera, mocked Open Food Facts, mocked PubChem and a stubbed text reader (two-CDN fallback included).
+- **Not covered:** the real ZXing and Tesseract.js libraries, the real PubChem and Open Food Facts services (not reachable from the build machine), a real camera and a real phone. Try a few real products and report which ones fail.
+## ⚙️ Gun options and player level (`js/s3g-gunopts.js`)
+**Right-click** (or **long-press** on a phone) on any gun button opens that gun's options window; the **⚙️** button in the top bar opens it for the gun in your hands. The window opens above the gun bar and never covers a gun button. Contents:
+- **Player level** (one choice for all guns): 🙂 Easy = guns fire 1.5× as often and rack-gun shots live 30% longer; 🧪 Normal = the game as designed; 😈 Hard = fire 30% slower, shots live 20% shorter and fly 15% faster. **Stage 3 has no health or energy yet, so for now the level only changes how generous the guns are.** The numbers are in `LEVELS` at the top of the file.
+- **Fire rate** (every gun): ×0.25 to ×4, multiplied with the level. The game's single fire cooldown counts down at `GunOpts.rate(gun)` times real time (one line in `s3g-game.js`).
+- **Per gun:** guns 1, 2 and ✳: pellets per shot and power (the game's own settings, still saved in `cv.s3g.pne.v1`); electrogun: amps and volts; c2c: 13 / 8 mode; atom gun: element list; shotgun: pellets, spread, shot speed; anti: shot speed and range; gravity: speed, range and push / pull; time: speed, range and bubble slow factor; rain: on / off.
+- **Reset this gun** and **Reset all**. Saved in `localStorage` key `cv.s3g.gunopts.v1`.
+- The right-click on the *game canvas* still steers (right-drag) and the pellet cycling button and the wheel still work as before.
+- Test: `node tests/s3g-gunopts-headless.js [screenshotDir]` (65 checks on a stub game: all 13 guns, levels, sliders, saving, long-press, window never covering buttons, small phone screen). The live game loop (three.js) can not be run on the build machine, so try it once by hand.
+
 ## Keyboard layer and stage selector (`js/s3g-keys.js`, `js/s3g-stages.js`)
 - **One bindings table** for every action (flying, firing, guns, toggles). Keys are matched by `event.code`, the physical place of the key, so every layout works (Polish, German, French, Russian, Greek, Dvorak and so on). Defaults are exactly the old key map.
 - **Layout-aware names:** `navigator.keyboard.getLayoutMap()` where it exists (Chromium) shows the character printed on your own key; elsewhere the name is learned from your key presses; otherwise it is derived from the code. Help, gun hints and buttons all use these names.

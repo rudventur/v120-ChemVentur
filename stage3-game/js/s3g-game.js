@@ -113,6 +113,8 @@
       if (G.Camera) G.Camera.attach(this);       // camera ingredient reader: js/s3g-camera.js
       if (G.Net) G.Net.attach(this);             // multiplayer preview (off by default) and the capital R glue: js/s3g-net.js
       if (G.Stages) G.Stages.attach(this);       // opening screen: stage selector
+      if (G.Readers) G.Readers.attach(this);     // 📷 readers: QR / barcode / ingredient text from the camera -> molecules (js/s3g-readers.js)
+      if (G.GunOpts) G.GunOpts.attach(this);     // right-click / long-press on a gun button = its options window, player level (js/s3g-gunopts.js)
       if (G.Keys) { G.Keys.attach(this); G.Keys.on('change', () => this._relabel()); this._relabel(); }   // keyboard layer: bindings, labels, keyboard options window
       this._bindInput();
       this._spawnStartAtoms();
@@ -684,7 +686,7 @@
 
       if (!this.paused) {
         this._updateShip(dt);
-        this.fireCooldown = Math.max(0, this.fireCooldown - dt);
+        this.fireCooldown = Math.max(0, this.fireCooldown - dt * (G.GunOpts ? G.GunOpts.rate(this.gun) : 1));   // fire rate: player level x this gun's setting (js/s3g-gunopts.js)
         if ((this.mouse.fireHeld || this.held('fire') || this.touch.fire || (G.Steering && G.Steering.fireHeld)) && this.gun !== 'c2c') this._trigger();
         this._updateSeq(dt);
         let sim = (this.slow > 0 ? dt * 0.22 : dt) * (this.timeRev ? 0 : this.timeScale);
