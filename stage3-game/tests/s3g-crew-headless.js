@@ -86,6 +86,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   // ---- Escort Bot: deflects debris aimed at the ship ----
   await page.evaluate(() => { const SN = CHEMVENTUR.Stage3Game.ScrapNet; SN.hull = 100; SN.Scrap.useMetal(0); });
   const hullBefore = (await st()).hull;
+  await page.evaluate(() => { CHEMVENTUR.Stage3Game.Crew.bots.find(b => b.type === 'scrap').state = 'parked'; });   // test only: the Scrap Bot also nets debris, park it so the Escort Bot is the one that acts
   await page.evaluate(() => {
     const G = CHEMVENTUR.Stage3Game, W = G.World, V = G.V, sp = G.Game.ship.position;
     const from = V.add(sp, { x: 14, y: 1, z: 22 });
@@ -93,6 +94,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   });
   await sleep(4500);
   s = await st();
+  await page.evaluate(() => { CHEMVENTUR.Stage3Game.Crew.bots.find(b => b.type === 'scrap').state = 'dock'; });
   ok(s.stats.deflected >= 1 && s.hull === hullBefore, '🛡️ Escort Bot knocked incoming scrap aside: no hull damage', 'deflected ' + s.stats.deflected + ', hull ' + s.hull);
 
   // ---- Scientist reacts to damage ----
