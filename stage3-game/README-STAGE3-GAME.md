@@ -340,3 +340,32 @@ Point the phone at a product in the shop and its molecules appear in the game. T
 - Rain and identification need network access (PubChem, unpkg for RDKit). If RDKit is unavailable or can't parse the build, identification sends the molblock straight to PubChem. Without network, the rain falls back to random H/O atoms.
 - Browsers only allow sound after a user gesture (the START button handles this).
 - Tested in headless Chrome (SwiftShader), including emulated touch. Real phones, tablets, controllers and non-Latin keyboards have not been tried by hand yet.
+
+## Scrap crew and the Scrapper Scientist (`js/s3g-crew.js`)
+A small crew of helper bots works for your ship, and a scientist explains every scrapping function. Pure addition: it wraps `GunRack.tick` and the help list and reads `ScrapNet` (`js/s3g-scrapnet.js`). It is on at the start; `?crew=0` starts without it, `?scientist=1` opens the lesson panel at the start. Your choice (deploy or recall) is remembered in `localStorage` under `cv.s3g.crew.v1`.
+
+| Bot | What it does |
+|---|---|
+| 🔩 Scrap Bot | Flies out on a gluon tether, grabs incoming scrap (debris) first and loose METAL atoms second (never your own loose non-metal atoms), carries up to 5 atoms, flies home and drops them in the scrap hold. Debris it removes can no longer hit the hull. |
+| 🔧 Repair Bot | Hovers at the hull and welds with ONE METAL ATOM at a time (4% hull each). It refuses non-metals and says why. |
+| 🛡️ Escort Bot | Flies ahead of the ship and knocks debris that is aimed at you away before it hits. The knocked-away atom stays loose scrap for the Scrap Bot. |
+| 🧑‍🔬 Scrapper Scientist | Floats by the ship, talks in speech bubbles, warns when the hull is hit, and has an 11-lesson panel: the scrap net (gun 6 on key N, half the speed of light), gluon webs, the metal only rule, repair, damage, self-scrapping, the crew, the older bots, the controls and the free-for-fun rule. |
+
+Every letter key is already taken, so the crew uses symbol keys and buttons:
+
+| Input | Action |
+|---|---|
+| `[` or the 🛸 Crew button | deploy / recall the crew |
+| `]` or the 🧑‍🔬 Scientist button | open / close the Scrapper Scientist panel |
+| `\` (backslash) or the ◀ ▶ buttons | next / previous lesson |
+
+A key you moved to one of these in the keyboard window (F2) wins; the crew leaves it alone. Test: `node tests/s3g-crew-headless.js http://127.0.0.1:8877/stage3-game/ [screenshotDir]` (17 checks: deploy, panel and lessons, collecting, metal only welding and refusal, deflecting, reactions, recall, old bots on J, help list, no console errors).
+
+## What is still missing for "full functionality" (plain list)
+- Stage 4 (shown as "coming soon").
+- Multiplayer: ghost ships exist but are off by default, need the published database rules (`net/presence-ship.rules.addition.json`), and there is no shared world (atoms, bonds, scrap and hulls are not synced) and no subscription check yet. Plan: only multiplayer needs a subscription, everything else stays free until a REAL popCoin exists.
+- Stages 0, 1 and 2 are still the older game (`game-v118.html`), reached by links; there is no in-game stage switch from Stage 3 (`patches/main-stage3.patch` is not applied).
+- Real phones, tablets, controllers and non-Latin keyboards are untested by hand; phone tilt steering, controller remapping and haptics are not done.
+- No saved progress between visits except settings (score, discoveries, hull and the scrap hold start fresh).
+- Bond geometry is simple springs, not real VSEPR.
+- Known weak spots from the readme: chemistry lookups need network access (PubChem, RDKit); a few older tests need special set-up.
