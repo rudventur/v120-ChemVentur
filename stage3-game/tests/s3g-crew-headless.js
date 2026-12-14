@@ -26,10 +26,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await page.evaluate(() => CHEMVENTUR.Stage3Game.ready);
   await page.waitForFunction(() => CHEMVENTUR.Stage3Game.Crew && CHEMVENTUR.Stage3Game.Crew.ready, { timeout: 15000 });
   await page.evaluate(() => { CHEMVENTUR.Stage3Game.ScrapNet.debrisTimer = 1e9; });   // test only: no random debris while measuring
+  await page.evaluate(() => { CHEMVENTUR.Stage3Game.Crew.bots.find(b => b.type === 'fabricator').state = 'parked'; });   // test only: the Parts Bot would turn the test metal into parts (it has its own test)
   await sleep(600);
 
   let s = await st();
-  ok(s.on && s.bots.length === 4 && s.bots.every(b => b.inScene), 'the crew is deployed at the start: 4 bots in the 3D scene', s.bots.map(b => b.type).join(','));
+  ok(s.on && s.bots.length === 5 && s.bots.every(b => b.inScene), 'the crew is deployed at the start: 5 bots in the 3D scene', s.bots.map(b => b.type).join(','));
   const btns = await page.evaluate(() => [...document.querySelectorAll('.s3g-actions button')].map(b => b.textContent.trim()));
   ok(btns.some(t => /Crew/.test(t)) && btns.some(t => /Scientist/.test(t)), 'the 🛸 Crew and 🧑‍🔬 Scientist buttons are in the top right row', btns.slice(0, 3).join(' | '));
   await shot('01-crew-deployed');
@@ -39,10 +40,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   let pv = await page.evaluate(() => { const p = document.getElementById('s3g-crew-panel'); return { shown: !p.hidden, title: p.querySelector('.s3g-crewtitle').textContent, body: p.querySelector('.s3g-crewbody').textContent }; });
   ok(pv.shown && /WELCOME/.test(pv.title), '] opens the Scrapper Scientist panel', pv.title);
   const titles = [];
-  for (let i = 0; i < 11; i++) { await page.keyboard.press('Backslash'); await sleep(80); titles.push(await page.evaluate(() => document.querySelector('.s3g-crewtitle').textContent)); }
+  for (let i = 0; i < 15; i++) { await page.keyboard.press('Backslash'); await sleep(80); titles.push(await page.evaluate(() => document.querySelector('.s3g-crewtitle').textContent)); }
   ok(/SCRAP NET/.test(titles[0]) && titles.some(t => /KEY N|\(key N\)/.test(t)) , '\\ steps through the lessons (gun 6 scrap net on key N)', titles[0]);
   const all = [];
-  for (let i = 0; i < 11; i++) { await page.keyboard.press('Backslash'); await sleep(60); all.push(await page.evaluate(() => document.querySelector('.s3g-crewtitle').textContent + ' :: ' + document.querySelector('.s3g-crewbody').textContent)); }
+  for (let i = 0; i < 15; i++) { await page.keyboard.press('Backslash'); await sleep(60); all.push(await page.evaluate(() => document.querySelector('.s3g-crewtitle').textContent + ' :: ' + document.querySelector('.s3g-crewbody').textContent)); }
   const blob = all.join('\n');
   ok(/half/i.test(blob) && /METAL ONLY/.test(blob) && /REPAIR \(key U\)/.test(blob) && /SELF-SCRAPPING/.test(blob) && /THE CREW/.test(blob) && /FREE FOR FUN/.test(blob), 'lessons cover net, metal only rule, repair, self-scrapping, crew and the free-for-fun rule');
   await page.click('.s3g-crewnav .s3g-crewbtn'); await sleep(150);   // the ◀ button
@@ -86,6 +87,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   // ---- Escort Bot: deflects debris aimed at the ship ----
   await page.evaluate(() => { const SN = CHEMVENTUR.Stage3Game.ScrapNet; SN.hull = 100; SN.Scrap.useMetal(0); });
   const hullBefore = (await st()).hull;
+  await page.evaluate(() => { CHEMVENTUR.Stage3Game.Crew.Parts.ammo = 0; });   // no ammo: the Escort Bot knocks the piece away by hand
   await page.evaluate(() => { CHEMVENTUR.Stage3Game.Crew.bots.find(b => b.type === 'scrap').state = 'parked'; });   // test only: the Scrap Bot also nets debris, park it so the Escort Bot is the one that acts
   await page.evaluate(() => {
     const G = CHEMVENTUR.Stage3Game, W = G.World, V = G.V, sp = G.Game.ship.position;
@@ -110,7 +112,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok(!s.on && s.bots.length === 0, '[ recalls the crew (bots removed from the scene)');
   await page.keyboard.press('BracketLeft'); await sleep(300);
   s = await st();
-  ok(s.on && s.bots.length === 4, '[ deploys the crew again');
+  ok(s.on && s.bots.length === 5, '[ deploys the crew again');
   // the old bots on J still work next to the crew
   await page.keyboard.press('KeyJ'); await sleep(400);
   const old = await page.evaluate(() => CHEMVENTUR.Stage3Game.Bots.bots.length);

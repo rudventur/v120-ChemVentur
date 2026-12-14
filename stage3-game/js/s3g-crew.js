@@ -37,7 +37,7 @@
     lessons() {
       const SN = G.ScrapNet, N = (SN && SN.NET) || { share: 0.5, anchorTime: 7, maxNets: 6 }, H = (SN && SN.HULL) || { hit: 8, perMetal: 4 };
       const light = (SN && SN.LIGHT) || 120;
-      return [
+      const base = [
         { t: '👋 WELCOME', b: 'I am the Scrapper Scientist. SCRAP is anything floating around that is not part of a molecule you built. Handle it right and it fixes your ship. Everything here is free and just for fun.' },
         { t: '🕸️ GUN 6: THE SCRAP NET (key N)', b: 'Select it with N or the 🕸️ button. It fires a big net at HALF the speed of light (' + Math.round(light * N.share) + ' units per second where light is ' + light + '). It catches loose atoms and incoming scrap on its way. Molecules you are building are safe.' },
         { t: '🧵 GLUON WEBS', b: 'When the net stops it stays as a yellow gluon web, rings and spokes like Stage 0, and keeps catching things for ' + N.anchorTime + ' seconds. Webs are tied to each other with wobbly gluon threads, so you can build a gluon network. At most ' + N.maxNets + ' nets at once.' },
@@ -45,11 +45,14 @@
         { t: '🔧 REPAIR (key U)', b: 'Press U or the 🔧 button: every metal atom from the hold welds ' + H.perMetal + '% of hull back. The hold is on the 🛠️ panel: metal count first, then non-metals (useless for welding) and other scrap.' },
         { t: '💥 DAMAGE', b: 'Scrap debris drifts through the arena and half of it flies at your ship. Each hit takes ' + H.hit + '% of the hull. The hull glows red and smokes when it is hurt. At 0% the ship is wrecked: net some metal and weld it back.' },
         { t: '♻️ SELF-SCRAPPING', b: 'Self-scrapping means the ship feeds itself: your crew scraps for you while you fly. The Scrap Bot flies out, nets debris and loose metal, flies home and drops them in the hold. The Repair Bot then welds with it. From Stage 2 (Gun 8): bigger atoms give more scrap.' },
-        { t: '🤖 THE CREW', b: '🔩 Scrap Bot: collects up to 5 atoms per trip, debris first, then loose metal. 🔧 Repair Bot: welds ' + H.perMetal + '% per metal atom, refuses non-metals. 🛡️ Escort Bot: knocks debris aimed at you out of the way. 🧑‍🔬 Me: I explain, and I warn you when the hull is hurt.' },
+        { t: '🤖 THE CREW', b: '🔩 Scrap Bot: collects up to 5 atoms per trip, debris first, then loose metal. 🔧 Repair Bot: welds ' + H.perMetal + '% per metal atom, refuses non-metals. 🛡️ Escort Bot: shoots protons at debris aimed at you and knocks it away. 🧰 Parts Bot: crafts hull plates, net cartridges and ammo from metal. 🧑‍🔬 Me: I explain, and I warn you when the hull is hurt.' },
         { t: '🧰 OTHER BOTS (key J)', b: 'The older bots still live on J: Collector, Scientist, Chaos, Helper, Reporter, Peace, Homeless, Lover, the Scraper Bot (annihilates heavy atoms into scrap) and the Produce Bot (makes new molecules).' },
         { t: '⌨️ CONTROLS', b: '[ deploys or recalls the crew. ] opens or closes this panel. \\ shows the next lesson. Buttons: 🛸 Crew, 🧑‍🔬 Scientist at the top right. These three keys step aside if you give them to something else in the keyboard window (F2).' },
         { t: '🍿 FREE FOR FUN', b: 'Until a REAL popCoin exists, everything here is free and just for fun. Planned: only multiplayer will need a subscription.' }
       ];
+      const last = base.pop();
+      (this.moreLessons || []).forEach(f => { try { base.push(...f()); } catch (e) { /* a broken extra lesson never breaks the course */ } });
+      base.push(last); return base;
     },
 
     // ---------- start up ----------
@@ -114,7 +117,7 @@
       grp.add(core, ring, halo); grp.scale.setScalar(0.45);
       grp.position.set(pos.x, pos.y, pos.z); g.scene.add(grp);
       bot.mesh = grp; bot.ring = ring;
-      if (type === 'scrap' || type === 'repair' || type === 'escort') {     // a thin beam to the ship / the target (gluon tether, weld beam, deflect zap)
+      if (type === 'scrap' || type === 'repair' || type === 'escort' || type === 'fabricator') {     // a thin beam to the ship / the target (gluon tether, weld beam, deflect zap)
         const line = new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(), new T.Vector3()]),
           new T.LineBasicMaterial({ color: col, transparent: true, opacity: 0.7 }));
         line.frustumCulled = false; line.visible = false; g.scene.add(line); bot.beam = line;
@@ -130,6 +133,7 @@
     _remove(bot) {
       const i = this.bots.indexOf(bot); if (i < 0) return; this.bots.splice(i, 1);
       const g = this.game;
+      if (this.onRemove) { try { this.onRemove(bot); } catch (e) { /* ignore */ } }
       if (bot.carry && bot.carry.length) this._deposit(bot, true);   // never lose what a bot is carrying
       if (bot.mesh && g) { g.scene.remove(bot.mesh); bot.mesh.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); }
       if (bot.beam && g) { g.scene.remove(bot.beam); bot.beam.geometry.dispose(); bot.beam.material.dispose(); }
@@ -148,7 +152,7 @@
     update(dt) {
       const g = this.game; if (!g) return;
       this._watch(dt);
-      if (!this.on || !this.bots.length) return;
+      if (!this.on || !this.bots.length || g.started === false) return;   // the crew works on its own while the game is running, never behind the start screen
       const W = G.World, V = G.V, SN = G.ScrapNet;
       const ship = { x: g.ship.position.x, y: g.ship.position.y, z: g.ship.position.z };
       for (const bot of [...this.bots]) {
@@ -347,7 +351,8 @@
       }
     },
     _info(bot) {
-      const s = bot.stats;
+      const s = bot.stats, f = this['_info_' + bot.type];
+      if (f) return f.call(this, bot);
       switch (bot.type) {
         case 'scrap': return (bot.state === 'home' ? 'flying home ' : bot.state === 'out' ? 'fetching ' : 'ready ') + '· carry ' + bot.carry.length + ' · delivered ' + (s.delivered || 0);
         case 'repair': return 'welds ' + (s.welds || 0) + ' · metal only';
@@ -358,7 +363,7 @@
     },
 
     // ---------- the Scientist panel ----------
-    openPanel(v) { this.panelOpen = v == null ? true : !!v; if (this.panel) this.panel.hidden = !this.panelOpen; this._panelFill(); this._syncButtons(); },
+    openPanel(v) { this.panelOpen = v == null ? true : !!v; if (this.panel) this.panel.hidden = !this.panelOpen; this._panelFill(); this.layout(); this._syncButtons(); },
     togglePanel() { this.openPanel(!this.panelOpen); },
     nextLesson(d, open) {
       const n = this.lessons().length; this.lessonIdx = (this.lessonIdx + (d || 1) + n) % n;
@@ -399,7 +404,16 @@
       this.buttons.sci = mk('🧑‍🔬 Scientist', 'Open the Scrapper Scientist. He explains the scrap net, metal only repair and every bot (key ]).', () => this.togglePanel());
       if (bar) bar.insertBefore(this.buttons.crew, bar.firstChild), bar.insertBefore(this.buttons.sci, bar.firstChild);
       this._panelFill();
-      setInterval(() => { if (this.panelOpen) this._panelFill(); }, 500);
+      setInterval(() => { if (this.panelOpen) this._panelFill(); this.layout(); }, 500);
+    },
+    // stack the right-hand panels under each other: hull panel, parts panel, Scientist panel
+    layout() {
+      const p = this.panel; if (!p) return;
+      if (window.innerWidth <= 900 || window.innerHeight <= 520) { p.style.top = ''; p.style.maxHeight = ''; return; }     // small screens: the stylesheet puts it at the bottom
+      let top = 84; const hp = document.getElementById('s3g-hull-panel'); if (hp) top = Math.round(hp.getBoundingClientRect().bottom) + 6;
+      const pp = document.getElementById('s3g-parts-panel');
+      if (pp && !pp.hidden) { pp.style.top = top + 'px'; top = Math.round(pp.getBoundingClientRect().bottom) + 6; }
+      p.style.top = top + 'px'; p.style.maxHeight = 'calc(100% - ' + (top + 70) + 'px)';
     },
     _syncButtons() {
       if (this.buttons.crew) { this.buttons.crew.classList.toggle('active', this.on); this.buttons.crew.textContent = this.on ? '🛸 Crew ✓' : '🛸 Crew'; }
@@ -412,8 +426,8 @@
         const r = orig.apply(this, arguments);
         try {
           const list = this.hud && this.hud.helpList; if (!list) return r;
-          [['[ · ]  · \\', 'scrap crew: [ deploys / recalls the 🔩 🔧 🛡️ 🧑‍🔬 crew · ] opens the Scrapper Scientist · \\ next lesson'],
-           ['🕸️ N · 🔧 U', 'scrap net gun (half the speed of light) · repair with METAL atoms only']].forEach(([k, v]) => {
+          [['[ · ]  · \\', 'scrap crew: [ deploys / recalls the 🔩 🔧 🛡️ 🧰 🧑‍🔬 crew · ] opens the Scrapper Scientist · \\ next lesson'],
+           ['🕸️ N · 🔧 U', 'scrap net gun (half the speed of light) · repair with METAL atoms only']].concat(self.helpRows || []).forEach(([k, v]) => {
             const dt = document.createElement('dt'); dt.textContent = k; const dd = document.createElement('dd'); dd.textContent = v; list.append(dt, dd);
           });
         } catch (e) { /* help stays as it was */ }
