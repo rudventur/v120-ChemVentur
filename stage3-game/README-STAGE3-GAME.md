@@ -348,7 +348,7 @@ A small crew of helper bots works for your ship, and a scientist explains every 
 |---|---|
 | 🔩 Scrap Bot | Flies out on a gluon tether, grabs incoming scrap (debris) first and loose METAL atoms second (never your own loose non-metal atoms), carries up to 5 atoms, flies home and drops them in the scrap hold. Debris it removes can no longer hit the hull. |
 | 🔧 Repair Bot | Hovers at the hull and welds with ONE METAL ATOM at a time (4% hull each). It refuses non-metals and says why. |
-| 🛡️ Escort Bot | Flies ahead of the ship and knocks debris that is aimed at you away before it hits. The knocked-away atom stays loose scrap for the Scrap Bot. |
+| 🛡️ Escort Bot | Flies ahead of the ship and knocks debris that is aimed at you away before it hits (now also shoots, see crew part 2 below). The knocked-away atom stays loose scrap for the Scrap Bot. |
 | 🧑‍🔬 Scrapper Scientist | Floats by the ship, talks in speech bubbles, warns when the hull is hit, and has an 11-lesson panel: the scrap net (gun 6 on key N, half the speed of light), gluon webs, the metal only rule, repair, damage, self-scrapping, the crew, the older bots, the controls and the free-for-fun rule. |
 
 Every letter key is already taken, so the crew uses symbol keys and buttons:
@@ -369,3 +369,22 @@ A key you moved to one of these in the keyboard window (F2) wins; the crew leave
 - No saved progress between visits except settings (score, discoveries, hull and the scrap hold start fresh).
 - Bond geometry is simple springs, not real VSEPR.
 - Known weak spots from the readme: chemistry lookups need network access (PubChem, RDKit); a few older tests need special set-up.
+
+## Crew part 2: parts, shooting, suggestions (`js/s3g-crew-parts.js`) and shotgun 5 multidimensional spray (`js/s3g-multidim.js`)
+Both files are additions for Stage 3 only (`js/guns.js` of Stages 1 and 2 is untouched).
+
+**The crew works on its own while the game runs** (started and not paused; paused = the crew waits). No commands are needed. With multiplayer ghost mode on (`CHEMVENTUR.net` joined to a room) the crew keeps working the same way and the panel names the room and the number of other ships. Ghost ships are only drawn, so your scrap, parts and bots stay yours.
+
+| New | What it does |
+|---|---|
+| 🧰 Parts Bot | Crafts scrapped METAL into parts and delivers them to the ship: **hull plate** 3 metal (+15% hull) · **net cartridge** 2 metal (the next net you fire is BIG, radius 8 instead of 4.5) · **ammo clip** 1 metal (10 proton rounds). Below 70% hull it keeps the metal for welding. A recalled Parts Bot finishes its part first, so no metal is lost. |
+| 🔧 Repair Bot | Installs hull plates first when the hull is 85% or lower, then welds with raw metal as before. |
+| 🛡️ Escort Bot | Now SHOOTS: real proton pellets (the shotgun 1 system in `s3g-pne.js`, owner `crew`) at scrap heading for the ship. Each hit shoves the piece away, the third hit knocks it off course for good (it stays loose scrap for the Scrap Bot). It spends ammo; with no ammo it pushes pieces away by hand. |
+| 🧑‍🔬 Scientist | **Suggests** what to press from what is happening (hull, metal, parts, incoming scrap, selected gun, ammo, other players), for example "Hull 40%, you have 3 metal atoms: press U", "Scrap cloud incoming (5 pieces). Press N and fire the net ahead of the ship". Said out loud at most every 7 seconds, the same one at most every 25 seconds; always shown in the panel. Four new lessons (15 in all). |
+| 🧩 Ship parts panel | In the HUD under the hull panel: plates, cartridges, ammo, what is being crafted, the crew status and the latest suggestion. A phone shows one short line instead. |
+
+New key: `'` (apostrophe) or the button installs a hull plate by hand. Net cartridges load by themselves when you fire the net (N).
+
+**Shotgun 5 (the mix shotgun, key left of 1)**: every shot also sprays 24 to 48 extra bits, following the pellets-per-shot setting (x1 = 24, x3 = 30, x7 = 36, x15 = 42, x31 = 48): half are **vibrating strings** (a line pinned at both ends, wiggling in a standing wave of harmonic 1 to 4; violet, magenta, cyan, gold; three shimmering copies each), the rest **red protons, blue neutrons and yellow electrons** (the electrons buzz in a small spiral). The real pellets are unchanged. Performance: one pooled line buffer for all strings (cap 160) and instanced meshes for the bits (cap 128 of each kind), the oldest slot is recycled. A bit that reaches an atom gives it a small energy kick and a coloured flash. `?multidim=0` turns the spray off.
+
+Tests: `node tests/s3g-crew2-headless.js http://127.0.0.1:8877/stage3-game/ [screenshotDir]` (23 checks: parts crafting and delivery, plate installing, shooting, big net, suggestions, ghost mode, pause, spray counts, caps, no console errors).
