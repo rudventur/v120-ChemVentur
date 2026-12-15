@@ -198,7 +198,10 @@ Both sit in the molecule data window (🔎 or "What did I build?"), and the came
 - **🔗 Similar molecules:** PubChem's 2D similarity search (90% or more alike), up to 8 results. Tap one to open it in the same window.
 
 ## Shared molecules (multiplayer, `js/s3g-net.js`)
-Every molecule a player drops (PubChem, lookup box, camera) appears in everyone's game in the room, at the same place. Rain and shots are not shared yet. Same gate as the ghost ships: "Show me to others" on, in a room, "Show me in the room list" on. At most 150 atoms per molecule, one drop per player per 0.4 s. Incoming data is cleaned before it touches the arena. The database rules for `games/chemventur/spawns/<room>` are in `net/presence-ship.rules.addition.json` and **must be published by hand** like the ship rules; until then the option says the spawn rules are not published.
+Every molecule a player drops (PubChem, lookup box, camera) appears in everyone's game in the room, at the same place. Rain and shots are not shared yet. Same gate as the ghost ships: "Show me to others" on, in a room, "Show me in the room list" on. At most 150 atoms per molecule, one drop per player per 0.4 s, and at most 6 of one player's molecules stay in your arena (the oldest fades out when a 7th lands). The message names the player: "🦊 Ada dropped C6H8O7". Incoming data is cleaned before it touches the arena. The database rules for `games/chemventur/spawns/<room>` are in `net/presence-ship.rules.addition.json` and **must be published by hand** like the ship rules; until then the option says the spawn rules are not published.
+
+## Hull and scrap window
+The 🛠️ window has a ✕ button. Closing it leaves a small chip (🛠️ and the hull %) in the same corner, so it never covers the fire button; tap the chip to open it again. Phones start with it closed, computers open. The last choice is remembered (`cv.s3g.hullpanel`).
 
 ## Stages 0 to 3
 The start screen cards open the older game straight in that stage (`game-v118.html?stage=0|1|2`). Stage 3 is this game. Stage 4 is shown as coming soon.

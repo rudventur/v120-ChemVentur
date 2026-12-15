@@ -11,7 +11,7 @@ const ok = (c, m, x) => { if (c) { pass++; console.log('  ✅ ' + m + (x ? '  ' 
 
 const page = `<!doctype html><meta charset=utf-8><body><div id=hudroot style="position:relative;width:800px;height:500px"></div>
 <script>window.CHEMVENTUR={Stage3Game:{}};</script>
-<script src="file://${root}/js/s3g-extras.js"></script><script src="file://${root}/js/s3g-net.js"></script><script src="file://${root}/js/s3g-camera.js"></script><script src="file://${root}/js/s3g-ctxmenu.js"></script>
+<script src="file://${root}/js/s3g-scrapnet.js"></script><script src="file://${root}/js/s3g-extras.js"></script><script src="file://${root}/js/s3g-net.js"></script><script src="file://${root}/js/s3g-camera.js"></script><script src="file://${root}/js/s3g-ctxmenu.js"></script>
 <script>
 const G = CHEMVENTUR.Stage3Game;
 G.V = { add:(a,b)=>a, scale:(a)=>a };
@@ -137,6 +137,23 @@ window.spawned = spawned; window.statusLog = status;
   });
   ok(JSON.stringify(sim.map(x => x.cid + x.title)) === '["5Five","6Six"]', 'similar molecules: own CID removed, titles filled in');
 
+  console.log('\n# Hull and scrap window');
+  const H = async (fn) => p.evaluate(fn);
+  await H(() => { localStorage.removeItem('cv.s3g.hullpanel'); const S = CHEMVENTUR.Stage3Game.ScrapNet; S._panel(); });
+  ok(await H(() => !document.getElementById('s3g-hull-panel').hidden && document.getElementById('s3g-hull-chip').hidden), 'on a computer the window starts open');
+  const xb = await box('#s3g-hull-panel .hx');
+  ok(xb.x > 0, 'there is a ✕ button in the window');
+  await p.mouse.click(xb.x, xb.y);
+  ok(await H(() => document.getElementById('s3g-hull-panel').hidden && !document.getElementById('s3g-hull-chip').hidden && /🛠️ \d+%/.test(document.getElementById('s3g-hull-chip').textContent)), '✕ closes it and leaves a small chip with the hull %');
+  ok(await H(() => { const r = document.getElementById('s3g-hull-chip').getBoundingClientRect(); return r.width <= 90 && r.height <= 50; }), 'the chip is small enough not to cover the fire button');
+  const cb = await box('#s3g-hull-chip');
+  await p.mouse.click(cb.x, cb.y);
+  ok(await H(() => !document.getElementById('s3g-hull-panel').hidden && document.getElementById('s3g-hull-chip').hidden), 'tapping the chip opens it again');
+  await p.mouse.click((await box('#s3g-hull-panel .hx')).x, (await box('#s3g-hull-panel .hx')).y);
+  ok(await H(() => localStorage.getItem('cv.s3g.hullpanel') === '0'), 'the choice is remembered');
+  await H(() => { document.getElementById('s3g-hull-panel').remove(); document.getElementById('s3g-hull-chip').remove(); localStorage.removeItem('cv.s3g.hullpanel'); window.matchMedia = (q) => ({ matches: /coarse/.test(q) }); CHEMVENTUR.Stage3Game.ScrapNet._panel(); });
+  ok(await H(() => document.getElementById('s3g-hull-panel').hidden && !document.getElementById('s3g-hull-chip').hidden), 'on a phone it starts closed, so the fire button is free');
+
   console.log('\n# Shared molecules (multiplayer)');
   const N = await p.evaluate(() => {
     const n = CHEMVENTUR.Stage3Game.Net; const out = {};
@@ -157,6 +174,14 @@ window.spawned = spawned; window.statusLog = status;
     const p3 = got.find(g => g[0] === 'peer3');
     out.clamped = !!p3 && p3[1].shape.atoms[0].x === 60 && p3[1].at.x === 200 && p3[1].shape.bonds.length === 0;
     out.big = n.shareSpawn({ atoms: Array.from({ length: 151 }, () => ({ symbol: 'C', x: 0, y: 0, z: 0 })), bonds: [] }, { x: 0, y: 0, z: 0 }) === false;
+    // names and the per-player cap
+    n.ghosts = new Map([['peerN', { name: 'Ada', avatar: '🦊' }]]);
+    out.name = n._spawnerName('peerN') === '🦊 Ada' && n._spawnerName('nobody') === 'Another player';
+    const removed = [], alive = [];
+    G.World = { atoms: alive, spawnMolecule: () => { const m = { atoms: [{ id: alive.length + 1 }] }; alive.push(m.atoms[0]); return m; }, removeAtom: (a) => { removed.push(a.id); alive.splice(alive.indexOf(a), 1); }, emit() {} };
+    G.hillFormula = () => 'H2O';
+    for (let i = 0; i < 9; i++) n._remoteSpawn('peerN', { shape: { atoms: [{ symbol: 'O', x: 0, y: 0, z: 0 }], bonds: [] }, at: { x: 0, y: 0, z: 0 }, vel: { x: 0, y: 0, z: 0 } });
+    out.cap = alive.length === 6 && removed.join() === '1,2,3';
     n.roomSharing = () => false; out.hidden = n.shareSpawn(shape, { x: 0, y: 0, z: 0 }) === false;
     n.enabled = false; n.joined = false;
     return out;
@@ -167,6 +192,8 @@ window.spawned = spawned; window.statusLog = status;
   ok(N.badSymbol, 'a bad element symbol is dropped');
   ok(N.clamped, 'huge coordinates and bad bonds are cleaned');
   ok(N.big, 'more than 150 atoms is not sent');
+  ok(N.name, 'the dropper\'s name is looked up from the ghost list');
+  ok(N.cap, 'one player keeps at most 6 molecules in the arena; the oldest 3 faded out');
   ok(N.hidden, 'nothing is sent while hidden in the room list');
 
   ok(errs.length === 0, 'no page errors', errs.join(' / '));

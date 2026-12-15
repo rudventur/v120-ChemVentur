@@ -94,7 +94,7 @@
         if (this.spRef) this.spRef.off();
         const from = a.database().ref().push().key;
         const sref = this.spRef = a.database().ref(SPAWN_PATH + this.room).orderByKey().startAt(from);
-        sref.on('child_added', (snap) => { const v = snap.val(); if (v && v.u !== uid && this.spCb) this.spCb(snap.key, v); }, () => {});
+        sref.on('child_added', (snap) => { const v = snap.val(); if (v && v.u && v.u !== uid && this.spCb) this.spCb(String(v.u), v);   }, () => {});
       },
       onSpawn(cb) { this.spCb = cb; },
       sendSpawn(room, rec) {
@@ -347,6 +347,9 @@
       sp.from = id;
       this._spawnCbs.forEach(cb => { try { cb(id, sp); } catch (e) { console.warn('net spawn', e); } });
     },
+    SPAWN_KEEP: 6,                                   // molecules of one other player that stay in my arena; the oldest fades out when a 7th lands
+    _remoteMols: new Map(),
+    _spawnerName(id) { const gh = this.ghosts && this.ghosts.get(String(id)); return gh && gh.name ? (gh.avatar ? gh.avatar + ' ' : '') + gh.name + (gh.robot ? ' 🤖' : '') : 'Another player'; },
     _remoteSpawn(id, sp) {
       const W = G.World, game = this.game;
       if (!W) return null;
@@ -354,8 +357,13 @@
       try { mol = W.spawnMolecule(sp.shape, sp.at, 'remote', sp.vel, false); } catch (e) { mol = null; }
       if (mol) {
         mol.atoms.forEach(a => { a.flash = { color: '#ff66ff', t: 1 }; });
+        const list = this._remoteMols.get(id) || []; list.push(mol); this._remoteMols.set(id, list);
+        while (list.length > this.SPAWN_KEEP) {
+          const old = list.shift();
+          (old.atoms || []).forEach(a => { try { if (!W.atoms || W.atoms.indexOf(a) !== -1) W.removeAtom(a); } catch (e) { /* already gone */ } });
+        }
         const formula = G.hillFormula ? G.hillFormula(sp.shape.atoms.map(a => a.symbol)) : mol.atoms.length + ' atoms';
-        if (game && game._status) game._status('🌐 Another player dropped ' + formula + ' (' + mol.atoms.length + ' atoms)', 'ok');
+        if (game && game._status) game._status('🌐 ' + this._spawnerName(id) + ' dropped ' + formula + ' (' + mol.atoms.length + ' atoms)', 'ok');
         if (W.emit) W.emit('remoteSpawn', { from: id, atoms: mol.atoms.length });
       }
       return mol;

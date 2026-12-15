@@ -410,7 +410,7 @@
     layout() {
       const p = this.panel; if (!p) return;
       if (window.innerWidth <= 900 || window.innerHeight <= 520) { p.style.top = ''; p.style.maxHeight = ''; return; }     // small screens: the stylesheet puts it at the bottom
-      let top = 84; const hp = document.getElementById('s3g-hull-panel'); if (hp) top = Math.round(hp.getBoundingClientRect().bottom) + 6;
+      let top = 84; let hp = document.getElementById('s3g-hull-panel'); if (hp && hp.hidden) hp = document.getElementById('s3g-hull-chip'); if (hp && !hp.hidden) top = Math.round(hp.getBoundingClientRect().bottom) + 6;
       const pp = document.getElementById('s3g-parts-panel');
       if (pp && !pp.hidden) { pp.style.top = top + 'px'; top = Math.round(pp.getBoundingClientRect().bottom) + 6; }
       p.style.top = top + 'px'; p.style.maxHeight = 'calc(100% - ' + (top + 70) + 'px)';

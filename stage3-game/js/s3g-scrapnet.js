@@ -176,17 +176,39 @@
       const el = document.createElement('div');
       el.id = 's3g-hull-panel';
       el.style.cssText = 'position:fixed;right:10px;top:84px;z-index:30;background:rgba(0,12,4,0.85);border:1px solid #00ff41;border-radius:8px;padding:6px 8px;font:11px monospace;color:#cfe;width:200px;pointer-events:auto';
-      el.innerHTML = '<div style="color:#00ff41;font-weight:bold">🛠️ HULL and SCRAP HOLD</div>'
+      el.innerHTML = '<div class="hhead" style="display:flex;align-items:center;justify-content:space-between;gap:6px"><div style="color:#00ff41;font-weight:bold">🛠️ HULL and SCRAP HOLD</div>'
+        + '<button class="hx" type="button" title="Close this window (tap the 🛠️ chip to open it again)" aria-label="Close the hull and scrap window" style="flex:none;min-width:36px;min-height:36px;background:#2a0a0a;color:#ff8888;border:1px solid #ff5555;border-radius:6px;font:bold 15px monospace;cursor:pointer">✕</button></div>'
+        + '<div class="hbody">'
         + '<div style="margin:4px 0;background:#222;height:8px;border-radius:4px;overflow:hidden"><div class="hb" style="height:100%;width:100%;background:#00ff41"></div></div>'
         + '<div class="ht"></div><div class="hm" style="color:#c0c8d8"></div><div class="hn" style="color:#66ff99"></div><div class="ho" style="color:#ffcc66"></div>'
         + '<button class="hr" style="margin-top:5px;width:100%;background:#0a3d1a;color:#00ff41;border:1px solid #00ff41;border-radius:5px;padding:3px;cursor:pointer;font:bold 11px monospace">🔧 Repair with metal (U)</button>'
-        + '<div style="color:#888;margin-top:3px">🕸️ Net gun: key N. Only metal atoms fix the ship.</div>';
+        + '<div style="color:#888;margin-top:3px">🕸️ Net gun: key N. Only metal atoms fix the ship.</div></div>';
       el.querySelector('.hr').addEventListener('click', (e) => { e.stopPropagation(); this.repair(); });
       ['pointerdown', 'mousedown'].forEach(t => el.addEventListener(t, e => e.stopPropagation()));
-      document.body.appendChild(el); this.panel = el; this._panelUpdate();
+      // a small chip stays behind when the window is closed, so it never covers the fire button and is easy to bring back
+      const chip = document.createElement('button');
+      chip.id = 's3g-hull-chip'; chip.type = 'button'; chip.hidden = true;
+      chip.setAttribute('aria-label', 'Open the hull and scrap window'); chip.title = 'Open the hull and scrap window (hull % shown)';
+      chip.style.cssText = 'position:fixed;right:10px;top:84px;z-index:30;min-width:44px;min-height:36px;padding:2px 8px;background:rgba(0,12,4,0.85);border:1px solid #00ff41;border-radius:8px;color:#00ff41;font:bold 11px monospace;cursor:pointer;pointer-events:auto';
+      const setOpen = (open) => {
+        el.hidden = !open; chip.hidden = open; this.panelOpen = open;
+        try { localStorage.setItem('cv.s3g.hullpanel', open ? '1' : '0'); } catch (e) { /* private mode */ }
+        this._panelUpdate();
+      };
+      this.setPanelOpen = setOpen; this.chip = chip;
+      el.querySelector('.hx').addEventListener('click', (e) => { e.stopPropagation(); setOpen(false); });
+      chip.addEventListener('click', (e) => { e.stopPropagation(); setOpen(true); });
+      ['pointerdown', 'mousedown', 'touchstart'].forEach(t => { chip.addEventListener(t, e => e.stopPropagation(), { passive: true }); el.addEventListener(t, e => e.stopPropagation(), { passive: true }); });
+      document.body.appendChild(el); document.body.appendChild(chip); this.panel = el;
+      // phones start closed (the panel sat on top of the fire button); computers start open. The last choice is remembered.
+      let saved = null; try { saved = localStorage.getItem('cv.s3g.hullpanel'); } catch (e) { /* ignore */ }
+      const phone = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+      setOpen(saved === null ? !phone : saved === '1');
     },
     _panelUpdate() {
       const el = this.panel; if (!el) return;
+      if (this.chip) { this.chip.textContent = '🛠️ ' + this.hull + '%'; this.chip.style.borderColor = this.chip.style.color = this.hull < 30 ? '#ff3333' : this.hull < 65 ? '#ffaa00' : '#00ff41'; }
+      if (el.hidden) return;
       const hb = el.querySelector('.hb'), dmg = HULL.max - this.hull;
       hb.style.width = this.hull + '%'; hb.style.background = this.hull < 30 ? '#ff3333' : this.hull < 65 ? '#ffaa00' : '#00ff41';
       el.querySelector('.ht').textContent = 'Hull ' + this.hull + '%' + (dmg ? ' (damage ' + dmg + '%)' : '');
