@@ -63,7 +63,7 @@
       if (R && R.TUNE) {
         this.defaults = JSON.parse(JSON.stringify(R.TUNE));
       }
-      try { const s = JSON.parse(localStorage.getItem(STORE) || 'null'); if (s) { if (LEVELS[s.level]) this.level = s.level; this.per = s.per || {}; } } catch (e) { /* first visit */ }
+      try { const s = JSON.parse(localStorage.getItem(STORE) || 'null'); if (s) { if (LEVELS[s.level]) this.level = s.level; this.per = s.per || {}; if (s.rain && G.GunRack && G.GunRack.TUNE.rain) { const t = G.GunRack.TUNE.rain; if (t.whats.includes(s.rain.what)) t.what = s.rain.what; if (s.rain.drops >= 1 && s.rain.drops <= 15) t.drops = s.rain.drops; } } } catch (e) { /* first visit */ }
       this.apply();
 
       // right-click and long-press on every gun button
@@ -107,7 +107,7 @@
       const tm = this.per.time || {};
       if (tm.scale) R.TUNE.time.scale = tm.scale;
     },
-    save() { try { localStorage.setItem(STORE, JSON.stringify({ level: this.level, per: this.per })); } catch (e) { /* private mode */ } },
+    save() { try { localStorage.setItem(STORE, JSON.stringify({ level: this.level, per: this.per, rain: G.GunRack && G.GunRack.TUNE.rain ? { what: G.GunRack.TUNE.rain.what, drops: G.GunRack.TUNE.rain.drops } : undefined })); } catch (e) { /* private mode */ } },
     setLevel(l) {
       if (!LEVELS[l]) return false;
       this.level = l; this.apply(); this.save();
@@ -204,6 +204,12 @@
         w.appendChild(row('Time bubble speed', btn('×' + T.scale + '  ⟳', () => { p.scale = sc[(sc.indexOf(T.scale) + 1) % sc.length]; this.apply(); this.save(); }, 'How slow time runs inside a bubble'), 'smaller = slower'));
       }
       if (spec.rain) w.appendChild(row('Molecule rain', btn(g.rainOn ? '🌧️ ON' : '🌧️ off', () => g.hotkey('rain'), 'Same as the M key')));
+      if (spec.rain && G.GunRack && G.GunRack.TUNE.rain && G.GunRack.TUNE.rain.whats) {
+        const t = G.GunRack.TUNE.rain, names = { atoms: '⚛️ atoms', particles: '🔴⚪⚡ protons, neutrons, electrons', mix: '🌈 mix' };
+        const pick = el('span', { className: 's3g-go-slider' }, t.whats.map(k => btn(names[k] || k, () => { t.what = k; this.save(); }, 'What the rain gun shoots', t.what === k ? 'active' : '')));
+        w.appendChild(row('What rains', pick, 'fire with the rain gun (key 4) to rain it ahead of the ship'));
+        w.appendChild(row('Drops per shot', el('span', { className: 's3g-go-slider' }, [btn('−', () => { t.drops = Math.max(1, t.drops - 1); this.save(); }), el('output', { text: String(t.drops) }), btn('+', () => { t.drops = Math.min(15, t.drops + 1); this.save(); })])));
+      }
 
       w.appendChild(el('div', { className: 's3g-go-foot' }, [btn('Reset this gun', () => this.resetGun(id)), btn('Reset all', () => this.resetAll())]));
     }

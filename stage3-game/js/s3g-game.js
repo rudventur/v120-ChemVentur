@@ -41,20 +41,20 @@
   }
 
   const GUNS = [
-    // key 5 is the chaos shotgun (s3g-chaos.js); the rain "gun" only toggles rain, so it lives on M
-    // icon-only buttons in the HUD (name + key stay in the tooltip and on the START screen)
+    // Rud's number keys: 1 proton · 2 neutron · 3 electron · 4 rain options · 5 shotgun · 6 atom · 7 sound (c2c) · 8 annihilator · 9 gravity · 0 time
     { id: 'proton', key: '1', label: 'p⁺ SHOT', icon: '🔴', info: 'proton shotgun' },     // shotgun1proton (s3g-pne.js)
     { id: 'neutron', key: '2', label: 'n SHOT', icon: '⚪', info: 'neutron shotgun' },     // SHOTGUN2neutron (s3g-pne.js)
     { id: 'electron', key: '3', label: '⚡ ELECTRO', icon: '⚡', info: 'electron gun' },  // Electrogun (s3g-pne.js)
-    { id: 'c2c', key: '4', label: 'c2c', icon: '🎵', info: 'c2c tone gun (notes bond / break atoms)' },
-    { id: 'chaos', key: '5', label: 'CHAOS', icon: '🎲', info: 'chaos shotgun: random parts from stages 0 to 3 (strings, anti-strings, protons, neutrons, electrons, atoms, molecules, gravity orbs, single notes). Small ones do little, rare ones open a black hole or quantum tunnel, some cause reality glitches' },
-    { id: 'shotgun5', key: '`', label: '✳ MIX', icon: '✳️', info: 'mix shotgun: random strings, protons, neutrons, charges, light and sound rings (key ` left of 1; same pellets and power as guns 1 and 2)' },   // s3g-pne.js
+    { id: 'rain', key: '4', label: 'RAIN', icon: '🌧️', info: 'rain gun with rain options: shoots a rain of particles ahead (right-click or hold the button = options: what rains, rain on / off). M still switches the sky rain' },
+    { id: 'shotgun', key: '5', label: 'SHOT', icon: '💥', info: 'shotgun' },
     { id: 'atom', key: '6', label: 'ATOM', icon: '⚛️', info: 'atom gun (wheel = element)' },
-    { id: 'shotgun', key: '7', label: 'SHOT', icon: '💥', info: 'shotgun' },
-    { id: 'rain', key: 'M', label: 'RAIN', icon: '🌧️', info: 'rain on / off' },
-    { id: 'anti', key: '8', label: 'ANTI', icon: '🌀', info: 'anti gun' },
+    { id: 'c2c', key: '7', label: 'c2c', icon: '🎵', info: 'sound gun: the c2c tone gun (notes bond / break atoms). Kept as it is until we talk about the sound gun' },
+    { id: 'anti', key: '8', label: 'ANNIHIL', icon: '🌀', info: 'annihilator gun: antimatter shot that destroys the atom it hits (and breaks it off its molecule)' },
     { id: 'grav', key: '9', label: 'GRAV', icon: '🌍', info: 'gravity gun' },
-    { id: 'time', key: '0', label: 'TIME', icon: '⏳', info: 'time slow gun' },
+    { id: 'time', key: '0', label: 'TIME', icon: '⏳', info: 'time gun: a bubble that slows things around it and gently rewinds them' },
+    // kept guns without a number key (nothing removed): chaos shotgun moved from 5 to ], mix shotgun stays on the key left of 1, scrap net stays on N
+    { id: 'chaos', key: ']', label: 'CHAOS', icon: '🎲', info: 'chaos shotgun: random parts from stages 0 to 3 (strings, anti-strings, protons, neutrons, electrons, atoms, molecules, gravity orbs, single notes). Small ones do little, rare ones open a black hole or quantum tunnel, some cause reality glitches' },
+    { id: 'shotgun5', key: '`', label: '✳ MIX', icon: '✳️', info: 'mix shotgun: random strings, protons, neutrons, charges, light and sound rings (key ` left of 1; same pellets and power as guns 1 and 2)' },   // s3g-pne.js
     { id: 'net', key: 'N', label: 'NET', icon: '🕸️', info: 'scrap net gun: big gluon nets at half the speed of light catch scrap and anything coming (s3g-scrapnet.js)' }
   ];
 
@@ -132,7 +132,7 @@
       A.unlock();
       if (this.hud) this.hud.startOverlay.hidden = true;
       const L = (id) => (G.Keys ? G.Keys.labelFor(id) : '?');
-      this._status('🚀 Go! ' + L('gunProton') + ' p⁺ shotgun ' + L('gunNeutron') + ' n shotgun ' + L('gunElectron') + ' ⚡ electro ' + L('gunC2c') + ' c2c ' + L('gunChaos') + ' CHAOS ' + L('gunMix') + ' mix ' + L('gunAtom') + ' ATOM ' + L('gunShotgun') + ' SHOT ' + L('gunAnti') + ' ANTI ' + L('gunGrav') + ' GRAV ' + L('gunTime') + ' TIME · ' + L('identify') + ' = identify · ' + L('grid') + ' = grid');
+      this._status('🚀 Go! ' + L('gunProton') + ' p⁺ shotgun ' + L('gunNeutron') + ' n shotgun ' + L('gunElectron') + ' ⚡ electro ' + L('gunRain') + ' 🌧️ rain ' + L('gunShotgun') + ' SHOT ' + L('gunAtom') + ' ATOM ' + L('gunC2c') + ' 🎵 sound ' + L('gunChaos') + ' CHAOS ' + L('gunMix') + ' mix ' + L('gunAnti') + ' ANTI ' + L('gunGrav') + ' GRAV ' + L('gunTime') + ' TIME · ' + L('identify') + ' = identify · ' + L('grid') + ' = grid');
     },
 
     pause() { this.paused = true; },
@@ -720,7 +720,7 @@
 
     // one press of a hotkey action (the keys themselves are chosen in the bindings table)
     hotkey(id, e) {
-      const GUN = { gunProton: 'proton', gunNeutron: 'neutron', gunElectron: 'electron', gunC2c: 'c2c', gunChaos: 'chaos', gunMix: 'shotgun5', gunAtom: 'atom', gunShotgun: 'shotgun', gunAnti: 'anti', gunGrav: 'grav', gunTime: 'time', gunNet: 'net' };
+      const GUN = { gunProton: 'proton', gunNeutron: 'neutron', gunElectron: 'electron', gunC2c: 'c2c', gunChaos: 'chaos', gunMix: 'shotgun5', gunAtom: 'atom', gunShotgun: 'shotgun', gunAnti: 'anti', gunGrav: 'grav', gunTime: 'time', gunNet: 'net', gunRain: 'rain' };
       if (GUN[id]) {
         if (GUNS.find(g => g.id === GUN[id])) this.selectGun(GUN[id]);
         else this._status('That gun is not in this build yet.');
@@ -751,7 +751,7 @@
     _relabel() {
       const h = this.hud, K = G.Keys; if (!h || !K) return;
       GUNS.forEach(g => {
-        const id = { proton: 'gunProton', neutron: 'gunNeutron', electron: 'gunElectron', c2c: 'gunC2c', chaos: 'gunChaos', shotgun5: 'gunMix', atom: 'gunAtom', shotgun: 'gunShotgun', anti: 'gunAnti', grav: 'gunGrav', time: 'gunTime', rain: 'rain' }[g.id];
+        const id = { proton: 'gunProton', neutron: 'gunNeutron', electron: 'gunElectron', c2c: 'gunC2c', chaos: 'gunChaos', shotgun5: 'gunMix', atom: 'gunAtom', shotgun: 'gunShotgun', anti: 'gunAnti', grav: 'gunGrav', time: 'gunTime', rain: 'gunRain' }[g.id];
         g.keyLabel = id ? K.labelFor(id) : g.key;
         const b = h.gunBtns[g.id]; if (b) b.title = g.keyLabel + ' · ' + g.label + ' — ' + g.info;
       });
@@ -776,9 +776,9 @@
         [L('turnLeft') + ' ' + L('turnRight') + ' ' + L('pitchUp') + ' ' + L('pitchDown') + ' · right-drag', 'turn left / right, nose up / down'],
         ['Mouse', 'aim (crosshair)'], ['Left click · ' + L('fire'), 'fire'],
         [L('gunProton') + ' · ' + L('gunNeutron') + ' · ' + L('gunElectron'), 'shotgun1proton (red p⁺ mist) · SHOTGUN2neutron (blue n, falls slightly) · Electrogun (chain lightning, makes ions)'],
-        [L('gunC2c') + ' · ' + L('gunChaos') + ' · ' + L('gunMix'), 'c2c tone gun · CHAOS shotgun · mix shotgun (strings, p⁺, n, charges, light, sound rings)'],
-        [L('gunAtom') + ' · ' + L('gunShotgun'), 'atom gun · atom shotgun'],
-        [L('gunAnti') + ' · ' + L('gunGrav') + ' · ' + L('gunTime'), 'anti gun · gravity orb · time bubble'],
+        [L('gunRain') + ' · ' + L('gunShotgun') + ' · ' + L('gunAtom') + ' · ' + L('gunC2c'), 'rain gun (rain options) · shotgun · atom gun · sound gun (c2c tone gun)'],
+        [L('gunChaos') + ' · ' + L('gunMix'), 'CHAOS shotgun · mix shotgun (strings, p⁺, n, charges, light, sound rings)'],
+        [L('gunAnti') + ' · ' + L('gunGrav') + ' · ' + L('gunTime'), 'annihilator gun (anti gun) · gravity orb · time bubble (slows and rewinds)'],
         ['Right-click', 'guns 1, 2 and mix: pellets per shot 1 · 3 · 7 · 15 · 31 (also the "x7" button) · Electrogun: amps = bolts 1 · 2 · 3 · 5 · 10 (⚡ button)'],
         ['Wheel · ' + L('powerUp', ' / ') + ' · ' + L('powerDown', ' / '), 'guns 1, 2 and mix: power = range 15–90 (💪 button) · Electrogun: volts 0 V → 1 TV (🔋 button) · other guns: wheel = atom element'],
         [L('c2cMode'), 'c2c 13 (chromatic) ⇄ c2c 8 (major)'], [L('elementPrev') + ' / ' + L('elementNext'), 'atom element'], [L('identify'), 'What did I build?'],

@@ -26,9 +26,9 @@
     ['rudderLeft', 'fly', 'Rudder left (Cessna)', ['KeyQ'], 1], ['rudderRight', 'fly', 'Rudder right (Cessna)', ['KeyE'], 1],
     ['fire', 'fly', 'Fire', ['Space'], 1],
     ['gunProton', 'guns', 'Proton shotgun', ['Digit1']], ['gunNeutron', 'guns', 'Neutron shotgun', ['Digit2']],
-    ['gunElectron', 'guns', 'Electrogun', ['Digit3']], ['gunC2c', 'guns', 'c2c tone gun', ['Digit4']],
-    ['gunChaos', 'guns', 'Chaos shotgun', ['Digit5']], ['gunMix', 'guns', 'Mix shotgun', ['Backquote']], ['gunAtom', 'guns', 'Atom gun', ['Digit6']],
-    ['gunShotgun', 'guns', 'Atom shotgun', ['Digit7']], ['gunAnti', 'guns', 'Anti gun', ['Digit8']],
+    ['gunElectron', 'guns', 'Electrogun', ['Digit3']], ['gunC2c', 'guns', 'c2c tone gun (sound gun)', ['Digit7']],
+    ['gunChaos', 'guns', 'Chaos shotgun', ['BracketRight']], ['gunRain', 'guns', 'Rain gun (rain options)', ['Digit4']], ['gunMix', 'guns', 'Mix shotgun', ['Backquote']], ['gunAtom', 'guns', 'Atom gun', ['Digit6']],
+    ['gunShotgun', 'guns', 'Atom shotgun', ['Digit5']], ['gunAnti', 'guns', 'Annihilator gun (anti gun)', ['Digit8']],
     ['gunGrav', 'guns', 'Gravity gun', ['Digit9']], ['gunTime', 'guns', 'Time gun', ['Digit0']], ['gunNet', 'guns', 'Scrap net gun', ['KeyN']], ['repair', 'game', 'Repair ship with metal', ['KeyU']],
     ['powerUp', 'guns', 'More power or volts', ['Equal', 'NumpadAdd']], ['powerDown', 'guns', 'Less power or volts', ['Minus', 'NumpadSubtract']],
     ['elementPrev', 'guns', 'Previous element', ['KeyZ']], ['elementNext', 'guns', 'Next element', ['KeyX']],
@@ -173,6 +173,15 @@
       this.bind = defaultsOf();
       try {
         const s = JSON.parse(localStorage.getItem(STORE) || 'null');
+        if (s && s.v === 1 && !s.gunmap2 && s.bind && typeof s.bind === 'object') {
+          // keys 1-0 as Rud wants them now: 4 rain, 5 shotgun, 7 sound (c2c). Old defaults move over; hand-changed keys stay.
+          const OLD = { gunC2c: 'Digit4', gunChaos: 'Digit5', gunShotgun: 'Digit7' };
+          const untouched = Object.keys(OLD).every(id => !Array.isArray(s.bind[id]) || s.bind[id][0] === OLD[id]);
+          if (untouched) {
+            ['gunC2c', 'gunChaos', 'gunShotgun', 'gunRain'].forEach(id => { delete s.bind[id]; });
+            try { localStorage.setItem(STORE, JSON.stringify(Object.assign({}, s, { gunmap2: 1 }))); } catch (e) { /* ignore */ }
+          }
+        }
         if (s && s.v === 1 && s.bind && typeof s.bind === 'object') {
           Object.keys(s.bind).forEach(id => {
             if (!BY_ID[id] || !Array.isArray(s.bind[id])) return;

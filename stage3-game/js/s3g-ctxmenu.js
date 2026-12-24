@@ -37,15 +37,15 @@
     proton: 'RED p\u207a SHOTGUN (key 1)\nFires protons (positive charge, the nucleus of hydrogen). Hit an atom and it gains a proton, so it becomes the next element.\nPellets = how many protons per shot. Power = how far they fly.',
     neutron: 'WHITE n SHOTGUN (key 2)\nFires neutrons (no charge). They add mass without changing the element: they make isotopes and can make atoms unstable.\nPellets = neutrons per shot. Power = range.',
     electron: '\u26a1 ELECTROGUN (key 3)\nFires bolts of electrons. Amps = how many bolts, volts = how hard they hit. Watts = volts \u00d7 amps. An atom that gains or loses electrons becomes an ion.',
-    c2c: '\ud83c\udfb5 c2c TONE GUN (key 4)\nA musical gun: every note does something. C4 bonds, C5 raises a bond order, sharps break a bond, the other white notes push gently. Use the 13 / 8 button to switch chromatic or major.',
-    chaos: '\ud83c\udfb2 CHAOS SHOTGUN (key 5)\nFires random parts from stages 0 to 3: strings, anti-strings, particles, atoms, molecules, gravity orbs, single notes. Rare ones open a black hole or a quantum tunnel.',
+    c2c: '\ud83c\udfb5 SOUND GUN: c2c TONE GUN (key 7)\nA musical gun: every note does something. C4 bonds, C5 raises a bond order, sharps break a bond, the other white notes push gently. Use the 13 / 8 button to switch chromatic or major.',
+    chaos: '\ud83c\udfb2 CHAOS SHOTGUN (key ])\nFires random parts from stages 0 to 3: strings, anti-strings, particles, atoms, molecules, gravity orbs, single notes. Rare ones open a black hole or a quantum tunnel.',
     shotgun5: '\u2733\ufe0f MIX SHOTGUN (key `)\nRandom strings, protons, neutrons, charges, light and sound rings. Same pellets and power as guns 1 and 2.',
     atom: '\u269b\ufe0f ATOM GUN (key 6)\nFires whole atoms of the chosen element (Z / X or the wheel picks it). Shoot atoms at each other to bond them into molecules.',
-    shotgun: '\ud83d\udca5 SHOTGUN (key 7)\nA spread of atoms from the chosen list (H, C, N, O). Good for building quickly.',
-    rain: '\ud83c\udf27\ufe0f RAIN (key M)\nSwitches the molecule rain on and off: small molecules fall into the arena.',
-    anti: '\ud83c\udf00 ANTI GUN (key 8)\nFires antimatter. When it touches matter both vanish in a flash of energy.',
+    shotgun: '\ud83d\udca5 SHOTGUN (key 5)\nA spread of atoms from the chosen list (H, C, N, O). Good for building quickly.',
+    rain: '\ud83c\udf27\ufe0f RAIN GUN (key 4)\nShoots a rain of particles ahead of the ship. Its options choose what rains: atoms, protons / neutrons / electrons, or a mix. The M key still switches the sky rain on and off.',
+    anti: '\ud83c\udf00 ANNIHILATOR GUN (key 8)\nFires antimatter. When it touches an atom, the atom is destroyed in a flash of energy and its neighbours are pushed away.',
     grav: '\ud83c\udf0d GRAVITY GUN (key 9)\nLaunches a gravity orb that pulls atoms in (or pushes them away with Repel). Radius = how far it reaches, strength = how hard.',
-    time: '\u23f3 TIME GUN (key 0)\nLaunches a bubble where time runs slower. Time scale = how slow (0.25 = a quarter speed).',
+    time: '\u23f3 TIME GUN (key 0)\nLaunches a bubble where time runs slower and things drift back along the path they came (rewind). Time scale = how slow (0.25 = a quarter speed).',
     net: '\ud83d\udd78\ufe0f SCRAP NET (key N)\nA big net that flies at half the speed of light, catches loose atoms and anchors as a gluon web.'
   };
   const NO_TUNE_NOTE = { c2c: 'The c2c gun is played with notes: use the 13 / 8 mode button.', chaos: 'CHAOS picks its parts at random: nothing to tune.', net: 'The net has its own options in the help panel (H).', rain: 'Rain is switched on and off: the M key.' };
@@ -85,7 +85,8 @@
         if (!b || e.button > 0 || this.card.contains(b)) return;
         target = b; start = { x: e.clientX, y: e.clientY };
         cancel();
-        timer = setTimeout(() => { timer = null; this.swallowClick = true; this.open(target); }, HOLD_MS);
+        timer = setTimeout(() => { timer = null; if (target.classList.contains('s3g-gun') && G.GunOpts) return;   // gun buttons: holding opens the gun options window (js/s3g-gunopts.js)
+          this.swallowClick = true; this.open(target); }, HOLD_MS);
       }, true);
       h.root.addEventListener('pointermove', (e) => { if (timer && start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > MOVE_PX) cancel(); }, true);
       ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => h.root.addEventListener(ev, cancel, true));
@@ -95,7 +96,10 @@
       // desktop right-click
       h.root.addEventListener('contextmenu', (e) => {
         const b = e.target.closest && e.target.closest('.s3g-btn, .s3g-chip, .s3g-gun');
-        if (b && !this.card.contains(b)) { e.preventDefault(); e.stopPropagation(); cancel(); this.swallowClick = false; this.open(b); }
+        if (b && !this.card.contains(b)) {
+          if (b.classList.contains('s3g-gun') && G.GunOpts) { e.preventDefault(); cancel(); return; }   // gun buttons: right-click = gun options window
+          e.preventDefault(); e.stopPropagation(); cancel(); this.swallowClick = false; this.open(b);
+        }
       }, true);
       // keyboard: Shift+F10 / the context-menu key on the focused button
       h.root.addEventListener('keydown', (e) => {
